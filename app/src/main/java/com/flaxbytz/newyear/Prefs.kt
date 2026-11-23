@@ -1,4 +1,4 @@
-package com.example.newyear
+package com.flaxbytz.newyear
 
 import android.content.Context
 import androidx.preference.PreferenceManager

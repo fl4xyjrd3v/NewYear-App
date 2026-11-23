@@ -1,4 +1,4 @@
-package com.example.newyear
+package com.flaxbytz.newyear
 
 import android.graphics.Color
 import android.os.Bundle

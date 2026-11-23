@@ -1,8 +1,8 @@
-package com.example.newyear
+package com.flaxbytz.newyear
 
 import android.os.Build
 import android.os.Bundle
-import com.example.newyear.databinding.ActivityAboutBinding
+import com.flaxbytz.newyear.databinding.ActivityAboutBinding
 import com.google.android.material.color.DynamicColors
 
 class AboutActivity : BaseActivity() {

@@ -1,11 +1,11 @@
-package com.example.newyear
+package com.flaxbytz.newyear
 
 import android.content.Intent
 import android.os.Bundle
 import androidx.preference.Preference
 import androidx.preference.PreferenceFragmentCompat
 import androidx.preference.SwitchPreferenceCompat
-import com.example.newyear.databinding.ActivitySettingsBinding
+import com.flaxbytz.newyear.databinding.ActivitySettingsBinding
 import com.google.android.material.color.DynamicColors
 
 class SettingsActivity : BaseActivity() {

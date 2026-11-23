@@ -1,4 +1,4 @@
-package com.example.newyear
+package com.flaxbytz.newyear
 
 import android.Manifest
 import android.content.Intent
@@ -8,7 +8,7 @@ import android.text.format.DateFormat
 import android.view.Menu
 import android.view.MenuItem
 import androidx.activity.result.contract.ActivityResultContracts
-import com.example.newyear.databinding.ActivityMainBinding
+import com.flaxbytz.newyear.databinding.ActivityMainBinding
 import com.google.android.material.chip.Chip
 import com.google.android.material.datepicker.MaterialDatePicker
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
