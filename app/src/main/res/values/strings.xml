@@ -1,0 +1,98 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">NewYear</string>
+
+    <!-- Menu -->
+    <string name="menu_settings">Setelan</string>
+    <string name="menu_about">Tentang</string>
+
+    <!-- Beranda -->
+    <string name="greeting_default">Selamat Tahun Baru! 🎆</string>
+    <string name="greeting_named">Selamat Tahun Baru, %1$s! 🎆</string>
+    <string name="countdown_title">Hitung mundur menuju %1$d</string>
+    <string name="countdown_days">%1$d hari lagi</string>
+
+    <string name="section_buttons">Tombol &amp; umpan balik</string>
+    <string name="btn_toast">Toast</string>
+    <string name="btn_dialog">Dialog</string>
+    <string name="btn_notification">Notifikasi</string>
+    <string name="btn_snackbar">Snackbar</string>
+
+    <string name="toast_message">Halo dari NewYear! 🎉</string>
+    <string name="dialog_title">Selamat Tahun Baru!</string>
+    <string name="dialog_message">Semoga tahun depan penuh kebahagiaan, kesehatan, dan rezeki yang melimpah.</string>
+    <string name="dialog_positive">Amin</string>
+    <string name="dialog_negative">Tutup</string>
+    <string name="dialog_thanks">Terima kasih! 🙏</string>
+    <string name="snackbar_message">Ini adalah pesan Snackbar</string>
+    <string name="snackbar_action">Urungkan</string>
+    <string name="snackbar_undone">Dibatalkan</string>
+
+    <string name="section_datetime">Tanggal &amp; waktu</string>
+    <string name="btn_pick_date">Pilih tanggal</string>
+    <string name="btn_pick_time">Pilih waktu</string>
+    <string name="date_picker_title">Pilih tanggal perayaan</string>
+    <string name="time_picker_title">Pilih jam perayaan</string>
+    <string name="datetime_none">Belum ada tanggal atau waktu yang dipilih</string>
+    <string name="datetime_date">Tanggal: %1$s</string>
+    <string name="datetime_time">Waktu: %1$s</string>
+    <string name="days_until_selected">%1$d hari dari sekarang</string>
+    <string name="days_passed">Sudah lewat %1$d hari</string>
+    <string name="days_today">Hari ini</string>
+
+    <string name="section_controls">Kontrol</string>
+    <string name="spirit_label">Tingkat semangat: %1$d%%</string>
+    <string name="switch_reminder">Ingatkan saya sebelum acara</string>
+    <string name="reminder_on">Pengingat diaktifkan</string>
+    <string name="reminder_off">Pengingat dimatikan</string>
+
+    <string name="section_resolution">Resolusi tahun baru</string>
+    <string name="hint_resolution">Tulis resolusimu sendiri</string>
+    <string name="chip_fitness">Olahraga</string>
+    <string name="chip_study">Belajar</string>
+    <string name="chip_saving">Menabung</string>
+    <string name="chip_travel">Traveling</string>
+    <string name="btn_save_resolution">Simpan resolusi</string>
+    <string name="resolution_dialog_title">Resolusimu</string>
+    <string name="resolution_empty">Pilih minimal satu resolusi atau tulis sendiri.</string>
+
+    <!-- Notifikasi -->
+    <string name="notif_channel_name">Perayaan Tahun Baru</string>
+    <string name="notif_channel_desc">Ucapan dan pengingat perayaan tahun baru</string>
+    <string name="notif_title">Selamat Tahun Baru! 🎆</string>
+    <string name="notif_text">Jangan lupa siapkan perayaanmu.</string>
+    <string name="notif_text_with_date">Perayaan: %1$s</string>
+    <string name="toast_notif_sent">Notifikasi dikirim</string>
+    <string name="toast_notif_disabled">Notifikasi dimatikan di Setelan</string>
+    <string name="toast_notif_permission_denied">Izin notifikasi ditolak</string>
+
+    <!-- Setelan -->
+    <string name="settings_title">Setelan</string>
+    <string name="pref_cat_appearance">Tampilan</string>
+    <string name="pref_dynamic_color">Warna dinamis (Material You)</string>
+    <string name="pref_dynamic_color_on">Warna aplikasi mengikuti wallpaper</string>
+    <string name="pref_dynamic_color_off">Memakai warna emas bawaan</string>
+    <string name="pref_dynamic_color_unavailable">Membutuhkan Android 12 atau lebih baru</string>
+    <string name="pref_cat_general">Umum</string>
+    <string name="pref_username">Nama panggilan</string>
+    <string name="pref_username_dialog">Nama untuk ucapan selamat</string>
+    <string name="pref_toast_duration">Durasi toast</string>
+    <string name="pref_notifications">Aktifkan notifikasi</string>
+    <string name="pref_notifications_summary">Izinkan aplikasi menampilkan notifikasi</string>
+    <string name="pref_cat_info">Informasi</string>
+    <string name="pref_about">Tentang NewYear</string>
+    <string name="pref_about_summary">Versi, lisensi, dan info perangkat</string>
+
+    <string name="toast_short">Pendek</string>
+    <string name="toast_long">Panjang</string>
+
+    <!-- Tentang -->
+    <string name="about_title">Tentang</string>
+    <string name="about_version">Versi %1$s (build %2$d)</string>
+    <string name="about_description">NewYear adalah aplikasi contoh bertema Material You untuk merayakan tahun baru. Dibuat dengan Kotlin dan Material Design 3.</string>
+    <string name="about_package">Paket: %1$s</string>
+    <string name="about_android">Android %1$s (API %2$d)</string>
+    <string name="about_dynamic">Warna dinamis: %1$s</string>
+    <string name="about_supported">didukung</string>
+    <string name="about_unsupported">tidak didukung</string>
+</resources>

@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!--
+        Tema selalu gelap: Application memaksa MODE_NIGHT_YES, sehingga
+        DynamicColors (Material You) memakai skema warna gelap dari wallpaper.
+    -->
+    <style name="Theme.NewYear" parent="Theme.Material3.DayNight.NoActionBar">
+        <item name="colorPrimary">@color/ny_primary</item>
+        <item name="colorOnPrimary">@color/ny_on_primary</item>
+        <item name="colorPrimaryContainer">@color/ny_primary_container</item>
+        <item name="colorOnPrimaryContainer">@color/ny_on_primary_container</item>
+        <item name="colorSecondary">@color/ny_secondary</item>
+        <item name="colorOnSecondary">@color/ny_on_secondary</item>
+        <item name="colorSecondaryContainer">@color/ny_secondary_container</item>
+        <item name="colorOnSecondaryContainer">@color/ny_on_secondary_container</item>
+        <item name="colorSurface">@color/ny_surface</item>
+        <item name="colorOnSurface">@color/ny_on_surface</item>
+        <item name="android:colorBackground">@color/ny_surface</item>
+        <item name="colorSurfaceContainerLow">@color/ny_surface_container_low</item>
+        <item name="colorSurfaceContainer">@color/ny_surface_container</item>
+        <item name="colorSurfaceContainerHigh">@color/ny_surface_container_high</item>
+        <item name="colorSurfaceContainerHighest">@color/ny_surface_container_highest</item>
+    </style>
+</resources>
