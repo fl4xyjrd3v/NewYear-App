@@ -3,7 +3,6 @@ package com.flaxbytz.newyear
 import android.app.Application
 import androidx.appcompat.app.AppCompatDelegate
 import com.google.android.material.color.DynamicColors
-import com.google.android.material.color.DynamicColorsOptions
 
 class NewYearApp : Application() {
 
@@ -14,13 +13,8 @@ class NewYearApp : Application() {
         AppCompatDelegate.setDefaultNightMode(AppCompatDelegate.MODE_NIGHT_YES)
 
         // Material You: warna diambil dari wallpaper (Android 12+),
-        // kecuali pengguna mematikannya di Setelan.
-        DynamicColors.applyToActivitiesIfAvailable(
-            this,
-            DynamicColorsOptions.Builder()
-                .setPrecondition { _, _ -> Prefs.dynamicColor(this) }
-                .build()
-        )
+        // warna emas pada perangkat yang belum mendukung Dynamic Colors.
+        DynamicColors.applyToActivitiesIfAvailable(this)
 
         NotificationHelper.createChannel(this)
     }

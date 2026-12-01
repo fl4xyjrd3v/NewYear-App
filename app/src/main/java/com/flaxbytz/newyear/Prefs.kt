@@ -3,25 +3,62 @@ package com.flaxbytz.newyear
 import android.content.Context
 import androidx.preference.PreferenceManager
 
-/** Akses tunggal ke SharedPreferences yang dipakai layar Setelan. */
 object Prefs {
-    const val KEY_DYNAMIC_COLOR = "dynamic_color"
-    const val KEY_USERNAME = "username"
-    const val KEY_TOAST_DURATION = "toast_duration"
-    const val KEY_NOTIFICATIONS = "notifications_enabled"
-    const val KEY_ABOUT = "about"
+    private const val KEY_ACCOUNT_EMAIL = "google_account_email"
+    private const val KEY_ACCOUNT_NAME = "google_account_name"
+    private const val KEY_ACCOUNT_PHOTO = "google_account_photo"
+    private const val KEY_DEV_MODE = "developer_mode"
+    private const val KEY_REMINDER_SENT = "new_year_reminder_sent"
 
-    private fun sp(context: Context) = PreferenceManager.getDefaultSharedPreferences(context)
+    private fun preferences(context: Context) =
+        PreferenceManager.getDefaultSharedPreferences(context)
 
-    fun dynamicColor(context: Context): Boolean =
-        sp(context).getBoolean(KEY_DYNAMIC_COLOR, true)
+    fun accountEmail(context: Context): String =
+        preferences(context).getString(KEY_ACCOUNT_EMAIL, "").orEmpty()
 
-    fun username(context: Context): String =
-        sp(context).getString(KEY_USERNAME, "").orEmpty().trim()
+    fun accountName(context: Context): String =
+        preferences(context).getString(KEY_ACCOUNT_NAME, "").orEmpty()
 
-    fun toastLong(context: Context): Boolean =
-        sp(context).getString(KEY_TOAST_DURATION, "short") == "long"
+    fun accountPhoto(context: Context): String =
+        preferences(context).getString(KEY_ACCOUNT_PHOTO, "").orEmpty()
 
-    fun notificationsEnabled(context: Context): Boolean =
-        sp(context).getBoolean(KEY_NOTIFICATIONS, true)
+    fun hasAccount(context: Context): Boolean = accountEmail(context).isNotBlank()
+
+    fun saveAccount(context: Context, name: String, email: String, photo: String?) {
+        preferences(context).edit()
+            .putString(KEY_ACCOUNT_NAME, name)
+            .putString(KEY_ACCOUNT_EMAIL, email)
+            .putString(KEY_ACCOUNT_PHOTO, photo.orEmpty())
+            .apply()
+    }
+
+    fun clearAccount(context: Context) {
+        preferences(context).edit()
+            .remove(KEY_ACCOUNT_NAME)
+            .remove(KEY_ACCOUNT_EMAIL)
+            .remove(KEY_ACCOUNT_PHOTO)
+            .remove(KEY_DEV_MODE)
+            .apply()
+    }
+
+    fun isDeveloper(context: Context): Boolean {
+        val configuredOwner = context.getString(R.string.dev_owner_email).trim()
+        return configuredOwner.isNotBlank() &&
+            !configuredOwner.contains("example.com", ignoreCase = true) &&
+            accountEmail(context).equals(configuredOwner, ignoreCase = true)
+    }
+
+    fun developerMode(context: Context): Boolean =
+        isDeveloper(context) && preferences(context).getBoolean(KEY_DEV_MODE, false)
+
+    fun setDeveloperMode(context: Context, enabled: Boolean) {
+        preferences(context).edit().putBoolean(KEY_DEV_MODE, enabled).apply()
+    }
+
+    fun reminderSent(context: Context): Boolean =
+        preferences(context).getBoolean(KEY_REMINDER_SENT, false)
+
+    fun markReminderSent(context: Context) {
+        preferences(context).edit().putBoolean(KEY_REMINDER_SENT, true).apply()
+    }
 }

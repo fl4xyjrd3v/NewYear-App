@@ -4,7 +4,7 @@
         Tema selalu gelap: Application memaksa MODE_NIGHT_YES, sehingga
         DynamicColors (Material You) memakai skema warna gelap dari wallpaper.
     -->
-    <style name="Theme.NewYear" parent="Theme.Material3.DayNight.NoActionBar">
+    <style name="Theme.NewYear" parent="Theme.Material3.Dark.NoActionBar">
         <item name="colorPrimary">@color/ny_primary</item>
         <item name="colorOnPrimary">@color/ny_on_primary</item>
         <item name="colorPrimaryContainer">@color/ny_primary_container</item>
@@ -20,5 +20,10 @@
         <item name="colorSurfaceContainer">@color/ny_surface_container</item>
         <item name="colorSurfaceContainerHigh">@color/ny_surface_container_high</item>
         <item name="colorSurfaceContainerHighest">@color/ny_surface_container_highest</item>
+        <item name="android:windowLightStatusBar">false</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:windowActionModeOverlay">true</item>
+        <item name="android:windowLightNavigationBar">false</item>
     </style>
 </resources>

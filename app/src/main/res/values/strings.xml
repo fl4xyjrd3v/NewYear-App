@@ -1,98 +1,62 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">NewYear</string>
-
-    <!-- Menu -->
-    <string name="menu_settings">Setelan</string>
-    <string name="menu_about">Tentang</string>
-
-    <!-- Beranda -->
-    <string name="greeting_default">Selamat Tahun Baru! 🎆</string>
-    <string name="greeting_named">Selamat Tahun Baru, %1$s! 🎆</string>
-    <string name="countdown_title">Hitung mundur menuju %1$d</string>
-    <string name="countdown_days">%1$d hari lagi</string>
-
-    <string name="section_buttons">Tombol &amp; umpan balik</string>
-    <string name="btn_toast">Toast</string>
-    <string name="btn_dialog">Dialog</string>
-    <string name="btn_notification">Notifikasi</string>
-    <string name="btn_snackbar">Snackbar</string>
-
-    <string name="toast_message">Halo dari NewYear! 🎉</string>
-    <string name="dialog_title">Selamat Tahun Baru!</string>
-    <string name="dialog_message">Semoga tahun depan penuh kebahagiaan, kesehatan, dan rezeki yang melimpah.</string>
-    <string name="dialog_positive">Amin</string>
-    <string name="dialog_negative">Tutup</string>
-    <string name="dialog_thanks">Terima kasih! 🙏</string>
-    <string name="snackbar_message">Ini adalah pesan Snackbar</string>
-    <string name="snackbar_action">Urungkan</string>
-    <string name="snackbar_undone">Dibatalkan</string>
-
-    <string name="section_datetime">Tanggal &amp; waktu</string>
-    <string name="btn_pick_date">Pilih tanggal</string>
-    <string name="btn_pick_time">Pilih waktu</string>
-    <string name="date_picker_title">Pilih tanggal perayaan</string>
-    <string name="time_picker_title">Pilih jam perayaan</string>
-    <string name="datetime_none">Belum ada tanggal atau waktu yang dipilih</string>
-    <string name="datetime_date">Tanggal: %1$s</string>
-    <string name="datetime_time">Waktu: %1$s</string>
-    <string name="days_until_selected">%1$d hari dari sekarang</string>
-    <string name="days_passed">Sudah lewat %1$d hari</string>
-    <string name="days_today">Hari ini</string>
-
-    <string name="section_controls">Kontrol</string>
-    <string name="spirit_label">Tingkat semangat: %1$d%%</string>
-    <string name="switch_reminder">Ingatkan saya sebelum acara</string>
-    <string name="reminder_on">Pengingat diaktifkan</string>
-    <string name="reminder_off">Pengingat dimatikan</string>
-
-    <string name="section_resolution">Resolusi tahun baru</string>
-    <string name="hint_resolution">Tulis resolusimu sendiri</string>
-    <string name="chip_fitness">Olahraga</string>
-    <string name="chip_study">Belajar</string>
-    <string name="chip_saving">Menabung</string>
-    <string name="chip_travel">Traveling</string>
-    <string name="btn_save_resolution">Simpan resolusi</string>
-    <string name="resolution_dialog_title">Resolusimu</string>
-    <string name="resolution_empty">Pilih minimal satu resolusi atau tulis sendiri.</string>
-
-    <!-- Notifikasi -->
-    <string name="notif_channel_name">Perayaan Tahun Baru</string>
-    <string name="notif_channel_desc">Ucapan dan pengingat perayaan tahun baru</string>
-    <string name="notif_title">Selamat Tahun Baru! 🎆</string>
-    <string name="notif_text">Jangan lupa siapkan perayaanmu.</string>
-    <string name="notif_text_with_date">Perayaan: %1$s</string>
-    <string name="toast_notif_sent">Notifikasi dikirim</string>
-    <string name="toast_notif_disabled">Notifikasi dimatikan di Setelan</string>
-    <string name="toast_notif_permission_denied">Izin notifikasi ditolak</string>
-
-    <!-- Setelan -->
-    <string name="settings_title">Setelan</string>
-    <string name="pref_cat_appearance">Tampilan</string>
-    <string name="pref_dynamic_color">Warna dinamis (Material You)</string>
-    <string name="pref_dynamic_color_on">Warna aplikasi mengikuti wallpaper</string>
-    <string name="pref_dynamic_color_off">Memakai warna emas bawaan</string>
-    <string name="pref_dynamic_color_unavailable">Membutuhkan Android 12 atau lebih baru</string>
-    <string name="pref_cat_general">Umum</string>
-    <string name="pref_username">Nama panggilan</string>
-    <string name="pref_username_dialog">Nama untuk ucapan selamat</string>
-    <string name="pref_toast_duration">Durasi toast</string>
-    <string name="pref_notifications">Aktifkan notifikasi</string>
-    <string name="pref_notifications_summary">Izinkan aplikasi menampilkan notifikasi</string>
-    <string name="pref_cat_info">Informasi</string>
-    <string name="pref_about">Tentang NewYear</string>
-    <string name="pref_about_summary">Versi, lisensi, dan info perangkat</string>
-
-    <string name="toast_short">Pendek</string>
-    <string name="toast_long">Panjang</string>
-
-    <!-- Tentang -->
+    <string name="profile_photo_description">Foto profil Google</string>
+    <string name="menu_description">Buka menu</string>
+    <string name="greeting_default">🎆 Siap menyambut tahun baru?</string>
+    <string name="countdown_label">1 Januari 2027 dalam:</string>
+    <string name="video_heading">🎵 Temani hitung mundur</string>
+    <string name="video_description">Video TheFatRat - Xenogenesis dari YouTube</string>
+    <string name="video_caption">Video ini akan otomatis diputar saat jam 23.58.59 pada 31 Desember 2026.</string>
+    <string name="footer_format">© %1$d Flaxbytz, All Rights Reserved</string>
     <string name="about_title">Tentang</string>
-    <string name="about_version">Versi %1$s (build %2$d)</string>
-    <string name="about_description">NewYear adalah aplikasi contoh bertema Material You untuk merayakan tahun baru. Dibuat dengan Kotlin dan Material Design 3.</string>
-    <string name="about_package">Paket: %1$s</string>
-    <string name="about_android">Android %1$s (API %2$d)</string>
-    <string name="about_dynamic">Warna dinamis: %1$s</string>
-    <string name="about_supported">didukung</string>
-    <string name="about_unsupported">tidak didukung</string>
+    <string name="about_identifier">Identifier: %1$s</string>
+    <string name="about_version">Versi %1$s</string>
+    <string name="about_license">MIT License • Open source</string>
+    <string name="about_source">Lihat kode sumber di GitHub</string>
+    <string name="login_title">Masuk untuk melanjutkan</string>
+    <string name="login_message">Gunakan akun Google untuk menampilkan nama dan foto profil di aplikasi ini.</string>
+    <string name="login_continue">Lanjutkan dengan Google</string>
+    <string name="login_exit">Keluar</string>
+    <string name="login_required">Login Google diperlukan untuk membuka aplikasi.</string>
+    <string name="login_error_title">Login belum berhasil</string>
+    <string name="login_error_message">Pilih akun Google untuk melanjutkan, atau keluar dari aplikasi.</string>
+    <string name="login_retry">Coba lagi</string>
+    <string name="oauth_missing_title">Konfigurasi Google Login</string>
+    <string name="oauth_missing_message">Isi google_web_client_id di app/src/main/res/values/strings.xml dengan Web Client ID dari Google Cloud Console, lalu daftarkan SHA-1 sertifikat aplikasi.
+
+ID token hanya dipakai untuk proses login dan tidak disimpan. Nama, email, dan URL foto profil disimpan di perangkat.</string>
+    <string name="account_dialog_title">Akun Google</string>
+    <string name="logout_title">Keluar dari akun?</string>
+    <string name="logout_message">Nama dan foto akun akan dihapus dari perangkat ini.</string>
+    <string name="logout_confirm">Keluar</string>
+    <string name="cancel">Batal</string>
+    <string name="menu_about">Tentang</string>
+    <string name="menu_dev">Fitur Dev</string>
+    <string name="menu_demo">Demo transisi tahun baru</string>
+    <string name="menu_reset">Reset demo</string>
+    <string name="dev_enabled">Fitur Dev aktif: waktu mengikuti perangkat.</string>
+    <string name="dev_disabled">Fitur Dev dinonaktifkan.</string>
+    <string name="dev_owner_not_set">Isi dev_owner_email di strings.xml untuk mengaktifkan Fitur Dev.</string>
+    <string name="offline_message">Koneksi internet diperlukan untuk menyinkronkan waktu. Aplikasi akan ditutup dalam 5 detik.</string>
+    <string name="offline_exit">Keluar</string>
+    <string name="alarm_access_title">Pengingat saat aplikasi tertutup</string>
+    <string name="alarm_access_message">Izinkan NewYear memasang satu alarm tepat pada waktunya untuk mengirim pengingat dua menit sebelum pergantian tahun. Jika dilewati, pengingat hanya muncul selama aplikasi terbuka.</string>
+    <string name="alarm_access_open">Atur izin alarm</string>
+    <string name="alarm_access_later">Nanti</string>
+    <string name="celebration_done_title">Perayaan selesai</string>
+    <string name="celebration_done_message">Sampai jumpa di tahun baru berikutnya! Aplikasi akan ditutup dalam %1$d detik.</string>
+    <string name="close_now">Tutup sekarang (%1$d)</string>
+    <string name="celebration_title">Selamat Tahun Baru 2027! 🎆</string>
+    <string name="reminder_title">Segeralah masuk ke aplikasi!</string>
+    <string name="reminder_text">2027 akan datang dalam 2 menit lagi.</string>
+    <string name="notification_channel">Perayaan Tahun Baru</string>
+    <string name="notification_channel_description">Pengingat dan ucapan dari aplikasi NewYear</string>
+    <string name="camera_permission_message">Izin kamera dibutuhkan untuk menyalakan lampu kilat.</string>
+    <string name="flash_unavailable">Lampu kilat tidak tersedia di perangkat ini.</string>
+    <string name="open_link_failed">Tidak dapat membuka tautan.</string>
+
+    <!-- Replace both values before using Google sign-in and the developer menu. -->
+    <string name="google_web_client_id" translatable="false">YOUR_WEB_CLIENT_ID.apps.googleusercontent.com</string>
+    <string name="dev_owner_email" translatable="false">owner@example.com</string>
 </resources>

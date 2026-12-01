@@ -14,21 +14,12 @@ import androidx.core.view.updatePadding
 
 abstract class BaseActivity : AppCompatActivity() {
 
-    private var dynamicColorAtCreate = true
-
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge(
             statusBarStyle = SystemBarStyle.dark(Color.TRANSPARENT),
             navigationBarStyle = SystemBarStyle.dark(Color.TRANSPARENT)
         )
         super.onCreate(savedInstanceState)
-        dynamicColorAtCreate = Prefs.dynamicColor(this)
-    }
-
-    override fun onResume() {
-        super.onResume()
-        // Layar lain mungkin mengubah pilihan warna dinamis saat layar ini di belakang.
-        if (Prefs.dynamicColor(this) != dynamicColorAtCreate) recreate()
     }
 
     /** Memberi padding seukuran status bar, navigation bar, dan keyboard. */
@@ -44,10 +35,10 @@ abstract class BaseActivity : AppCompatActivity() {
         }
     }
 
-    protected fun showToast(@StringRes resId: Int) = showToast(getString(resId))
+    protected fun showToast(@StringRes resId: Int) =
+        Toast.makeText(this, resId, Toast.LENGTH_LONG).show()
 
     protected fun showToast(message: String) {
-        val duration = if (Prefs.toastLong(this)) Toast.LENGTH_LONG else Toast.LENGTH_SHORT
-        Toast.makeText(this, message, duration).show()
+        Toast.makeText(this, message, Toast.LENGTH_LONG).show()
     }
 }

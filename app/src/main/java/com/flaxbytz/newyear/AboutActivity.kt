@@ -1,9 +1,9 @@
 package com.flaxbytz.newyear
 
-import android.os.Build
+import android.content.Intent
+import android.net.Uri
 import android.os.Bundle
 import com.flaxbytz.newyear.databinding.ActivityAboutBinding
-import com.google.android.material.color.DynamicColors
 
 class AboutActivity : BaseActivity() {
 
@@ -15,18 +15,11 @@ class AboutActivity : BaseActivity() {
         setSupportActionBar(binding.toolbar)
         supportActionBar?.setDisplayHomeAsUpEnabled(true)
 
-        binding.tvVersion.text =
-            getString(R.string.about_version, BuildConfig.VERSION_NAME, BuildConfig.VERSION_CODE)
-        binding.tvPackage.text = getString(R.string.about_package, packageName)
-        binding.tvAndroid.text =
-            getString(R.string.about_android, Build.VERSION.RELEASE, Build.VERSION.SDK_INT)
-        binding.tvDynamic.text = getString(
-            R.string.about_dynamic,
-            getString(
-                if (DynamicColors.isDynamicColorAvailable()) R.string.about_supported
-                else R.string.about_unsupported
-            )
-        )
+        binding.tvIdentifier.text = getString(R.string.about_identifier, packageName)
+        binding.tvVersion.text = getString(R.string.about_version, BuildConfig.VERSION_NAME)
+        binding.tvSource.setOnClickListener {
+            startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/fl4xyjrd3v/NewYear-App")))
+        }
     }
 
     override fun onSupportNavigateUp(): Boolean {

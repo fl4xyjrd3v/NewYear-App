@@ -15,48 +15,160 @@ import androidx.core.content.ContextCompat
 object NotificationHelper {
 
     const val CHANNEL_ID = "newyear_celebration"
-    private const val NOTIFICATION_ID = 1001
+    const val REMINDER_ID = 1001
+    const val FIRST_CELEBRATION_ID = 2000
+    const val EXTRA_INDEX = "notice_index"
+    const val EXTRA_NAME = "notice_name"
+    const val EXTRA_ACTION = "notice_action"
+    const val EXTRA_BODY = "notice_body"
+    const val EXTRA_HIDDEN_ACTIONS = "notice_hidden_actions"
+
+    data class ActionSpec(val key: String, val title: String)
+    data class Notice(val title: String, val body: String, val actions: List<ActionSpec> = emptyList())
 
     fun createChannel(context: Context) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
         val channel = NotificationChannel(
             CHANNEL_ID,
-            context.getString(R.string.notif_channel_name),
-            NotificationManager.IMPORTANCE_DEFAULT
+            context.getString(R.string.notification_channel),
+            NotificationManager.IMPORTANCE_HIGH
         ).apply {
-            description = context.getString(R.string.notif_channel_desc)
+            description = context.getString(R.string.notification_channel_description)
         }
-        context.getSystemService(NotificationManager::class.java)
-            .createNotificationChannel(channel)
+        context.getSystemService(NotificationManager::class.java).createNotificationChannel(channel)
     }
 
     fun hasPermission(context: Context): Boolean =
         Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU ||
             ContextCompat.checkSelfPermission(
-                context, Manifest.permission.POST_NOTIFICATIONS
+                context,
+                Manifest.permission.POST_NOTIFICATIONS
             ) == PackageManager.PERMISSION_GRANTED
 
-    /** Menampilkan notifikasi. Mengembalikan false bila izin belum diberikan. */
-    fun show(context: Context, text: String): Boolean {
-        if (!hasPermission(context)) return false
-
+    fun showReminder(context: Context) {
+        if (!hasPermission(context)) return
         val openApp = PendingIntent.getActivity(
             context,
-            0,
+            REMINDER_ID,
             Intent(context, MainActivity::class.java)
-                .addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP),
+                .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
         )
-
         val notification = NotificationCompat.Builder(context, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_stat_newyear)
-            .setContentTitle(context.getString(R.string.notif_title))
-            .setContentText(text)
-            .setStyle(NotificationCompat.BigTextStyle().bigText(text))
+            .setContentTitle(context.getString(R.string.reminder_title))
+            .setContentText(context.getString(R.string.reminder_text))
+            .setStyle(NotificationCompat.BigTextStyle().bigText(context.getString(R.string.reminder_text)))
             .setContentIntent(openApp)
             .setAutoCancel(true)
+            .setPriority(NotificationCompat.PRIORITY_HIGH)
             .build()
+        notify(context, REMINDER_ID, notification)
+    }
 
-        NotificationManagerCompat.from(context).notify(NOTIFICATION_ID, notification)
-        return true
+    val celebrationNotices: List<Int> = (0..10).toList()
+
+    fun showCelebration(
+        context: Context,
+        index: Int,
+        name: String,
+        bodyOverride: String = "",
+        hiddenActions: Set<String> = emptySet()
+    ) {
+        if (!hasPermission(context)) return
+        val notice = notice(index, name)
+        val id = FIRST_CELEBRATION_ID + index
+        val body = bodyOverride.ifBlank { notice.body }
+        val openApp = PendingIntent.getActivity(
+            context,
+            id,
+            Intent(context, MainActivity::class.java)
+                .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP),
+            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
+        )
+        val builder = NotificationCompat.Builder(context, CHANNEL_ID)
+            .setSmallIcon(R.drawable.ic_stat_newyear)
+            .setContentTitle(notice.title)
+            .setContentText(body)
+            .setStyle(NotificationCompat.BigTextStyle().bigText(body))
+            .setContentIntent(openApp)
+            .setAutoCancel(true)
+            .setSilent(true)
+            .setPriority(NotificationCompat.PRIORITY_HIGH)
+        notice.actions.filterNot { it.key in hiddenActions }.forEachIndexed { actionIndex, action ->
+            builder.addAction(
+                0,
+                action.title,
+                actionPendingIntent(context, id, index, name, action, bodyOverride, hiddenActions, actionIndex)
+            )
+        }
+        notify(context, id, builder.build())
+    }
+
+    fun notice(index: Int, name: String): Notice = when (index) {
+        0 -> Notice("NewYear", "SELAMAT TAHUN BARU 2027 🎆🎆\nSemoga menjadi lebih baik… aamiin")
+        1 -> Notice("Google", "$name, Selamat Tahun Baru 2027 🎊\nYa ya ya…")
+        2 -> Notice(
+            "Microsoft",
+            "Halo $name",
+            listOf(ActionSpec("ms_no_bloatware", "No bloatware"), ActionSpec("ms_free_windows", "Free Windows"))
+        )
+        3 -> Notice(
+            "WhatsApp",
+            "360 pesan tak terlupakan 🙂",
+            listOf(ActionSpec("wa_gaje", "Gaje"), ActionSpec("wa_yaya", "Yaya"))
+        )
+        4 -> Notice(
+            "TikTok",
+            "LIVE Baru! Tahun baru guys… 🥳",
+            listOf(ActionSpec("tt_interested", "Tertarik"), ActionSpec("tt_not_interested", "Tidak tertarik"))
+        )
+        5 -> Notice("Instagram", "2025, 2026 memposting 720 reels\nLihat reels masa lalu!")
+        6 -> Notice(
+            "Facebook",
+            "2027 meminta pertemanan Anda untuk tahun ini",
+            listOf(ActionSpec("fb_accept", "Terima"), ActionSpec("fb_reject", "Tolak"))
+        )
+        7 -> Notice("X", "Tahun baru ngapain guys? 2027 jadi terbaik atau malah bobrok???")
+        8 -> Notice("Threads", "Ga nyangka tahun baru aja. Moga Wowo tambah sukses 😊😊…")
+        9 -> Notice(
+            "Android",
+            "Kompatibilitas aplikasi: beberapa aplikasi mungkin perlu diperbarui.",
+            listOf(ActionSpec("android_close", "Tutup proses"), ActionSpec("android_flash", "Update proses"))
+        )
+        else -> Notice("NewYear", "Terima kasih sudah merayakan bersama kami. Selamat Tahun Baru! 🎉")
+    }
+
+    private fun actionPendingIntent(
+        context: Context,
+        notificationId: Int,
+        index: Int,
+        name: String,
+        action: ActionSpec,
+        bodyOverride: String,
+        hiddenActions: Set<String>,
+        actionIndex: Int
+    ): PendingIntent {
+        val intent = Intent(context, NotificationActionReceiver::class.java)
+            .putExtra(EXTRA_INDEX, index)
+            .putExtra(EXTRA_NAME, name)
+            .putExtra(EXTRA_ACTION, action.key)
+            .putExtra(EXTRA_BODY, bodyOverride)
+            .putStringArrayListExtra(EXTRA_HIDDEN_ACTIONS, ArrayList(hiddenActions))
+        val requestCode = notificationId * 10 + actionIndex
+        return PendingIntent.getBroadcast(
+            context,
+            requestCode,
+            intent,
+            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
+        )
+    }
+
+    fun cancel(context: Context, index: Int) {
+        NotificationManagerCompat.from(context).cancel(FIRST_CELEBRATION_ID + index)
+    }
+
+    private fun notify(context: Context, id: Int, notification: android.app.Notification) {
+        runCatching { NotificationManagerCompat.from(context).notify(id, notification) }
     }
 }
