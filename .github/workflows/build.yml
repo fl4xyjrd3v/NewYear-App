@@ -1,21 +1,27 @@
-name: Build APK
+name: Build and Publish Android Release
 
 on:
   push:
-    branches: [main, master]
-    tags: ["v*"]
-  pull_request:
+    branches: [main]
   workflow_dispatch:
 
 permissions:
   contents: write
 
+concurrency:
+  group: android-release-${{ github.ref }}
+  cancel-in-progress: false
+
 jobs:
-  build:
+  release:
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          fetch-tags: true
 
       - name: Setup JDK 17
         uses: actions/setup-java@v4
@@ -28,8 +34,67 @@ jobs:
         with:
           gradle-version: "8.13"
 
+      - name: Calculate and commit next version
+        id: version
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          CURRENT_NAME="$(grep -oP 'versionName\\s*=\\s*"\\K[^"]+' app/build.gradle.kts)"
+          CURRENT_CODE="$(grep -oP 'versionCode\\s*=\\s*\\K[0-9]+' app/build.gradle.kts)"
+
+          IFS='.' read -r major minor patch <<< "$CURRENT_NAME"
+          if [[ ! "$major" =~ ^[0-9]+$ || ! "$minor" =~ ^[0-9]+$ || ! "$patch" =~ ^[0-9]+$ ]]; then
+            echo "::error::versionName must use MAJOR.MINOR.PATCH (example: 1.0.3)."
+            exit 1
+          fi
+
+          # Custom rollover: x.y.9 -> x.(y+1).0; x.9.9 -> (x+1).0.0.
+          if (( patch < 9 )); then
+            patch=$((patch + 1))
+          elif (( minor < 9 )); then
+            minor=$((minor + 1))
+            patch=0
+          else
+            major=$((major + 1))
+            minor=0
+            patch=0
+          fi
+
+          NEXT_NAME="$major.$minor.$patch"
+          NEXT_CODE=$((CURRENT_CODE + 1))
+
+          python3 - "$NEXT_NAME" "$NEXT_CODE" <<'PY'
+          import pathlib, re, sys
+          path = pathlib.Path("app/build.gradle.kts")
+          content = path.read_text()
+          version_name, version_code = sys.argv[1], sys.argv[2]
+          content, name_count = re.subn(r'versionName\\s*=\\s*"[^"]+"', f'versionName = "{version_name}"', content, count=1)
+          content, code_count = re.subn(r'versionCode\\s*=\\s*[0-9]+', f'versionCode = {version_code}', content, count=1)
+          if name_count != 1 or code_count != 1:
+              raise SystemExit("Could not update versionName/versionCode exactly once.")
+          path.write_text(content)
+          PY
+
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add app/build.gradle.kts
+          git commit -m "chore: bump version to v$NEXT_NAME"
+          git push origin HEAD:main
+
+          TAG="v$NEXT_NAME"
+          if git ls-remote --exit-code --tags origin "refs/tags/$TAG" >/dev/null 2>&1; then
+            echo "::error::Tag $TAG already exists. Refusing to overwrite a release."
+            exit 1
+          fi
+          git tag "$TAG"
+          git push origin "$TAG"
+
+          echo "name=$NEXT_NAME" >> "$GITHUB_OUTPUT"
+          echo "code=$NEXT_CODE" >> "$GITHUB_OUTPUT"
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+
       - name: Prepare release signing key
-        if: startsWith(github.ref, 'refs/tags/v')
         env:
           KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
           KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
@@ -58,37 +123,34 @@ jobs:
           chmod 600 "$keystore_path"
           echo "KEYSTORE_PATH=$keystore_path" >> "$GITHUB_ENV"
 
-      - name: Build debug APK
-        if: ${{ !startsWith(github.ref, 'refs/tags/v') }}
-        run: gradle assembleDebug --stacktrace
-
-      - name: Upload debug APK artifact
-        if: ${{ !startsWith(github.ref, 'refs/tags/v') }}
-        uses: actions/upload-artifact@v4
-        with:
-          name: NewYear-debug
-          path: app/build/outputs/apk/debug/*.apk
-          if-no-files-found: error
-
-      - name: Build signed release APK
-        if: startsWith(github.ref, 'refs/tags/v')
+      - name: Build debug and signed release APKs
         env:
           KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
           KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
           KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
-        run: gradle assembleRelease --stacktrace
+        run: gradle assembleDebug assembleRelease --stacktrace
 
-      - name: Upload signed APK artifact
-        if: startsWith(github.ref, 'refs/tags/v')
+      - name: Prepare release files
+        env:
+          VERSION_NAME: ${{ steps.version.outputs.name }}
+        run: |
+          set -euo pipefail
+          mkdir -p release-files
+          cp app/build/outputs/apk/debug/*.apk "release-files/NewYear-$VERSION_NAME-debug.apk"
+          cp app/build/outputs/apk/release/*.apk "release-files/NewYear-$VERSION_NAME-release.apk"
+          ls -lh release-files/
+
+      - name: Upload both APKs as workflow artifact
         uses: actions/upload-artifact@v4
         with:
-          name: NewYear-signed-release
-          path: app/build/outputs/apk/release/*.apk
+          name: NewYear-${{ steps.version.outputs.name }}-APKs
+          path: release-files/*.apk
           if-no-files-found: error
 
-      - name: Publish GitHub Release
-        if: startsWith(github.ref, 'refs/tags/v')
+      - name: Publish GitHub Release with debug and release APK
         uses: softprops/action-gh-release@v2
         with:
-          files: app/build/outputs/apk/release/*.apk
+          tag_name: ${{ steps.version.outputs.tag }}
+          name: NewYear App ${{ steps.version.outputs.tag }}
+          files: release-files/*.apk
           generate_release_notes: true
