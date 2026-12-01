@@ -40,8 +40,8 @@ jobs:
         run: |
           set -euo pipefail
 
-          CURRENT_NAME="$(grep -oP 'versionName\\s*=\\s*"\\K[^"]+' app/build.gradle.kts)"
-          CURRENT_CODE="$(grep -oP 'versionCode\\s*=\\s*\\K[0-9]+' app/build.gradle.kts)"
+          CURRENT_NAME="$(grep -oP 'versionName\s*=\s*"\K[^"]+' app/build.gradle.kts)"
+          CURRENT_CODE="$(grep -oP 'versionCode\s*=\s*\K[0-9]+' app/build.gradle.kts)"
 
           IFS='.' read -r major minor patch <<< "$CURRENT_NAME"
           if [[ ! "$major" =~ ^[0-9]+$ || ! "$minor" =~ ^[0-9]+$ || ! "$patch" =~ ^[0-9]+$ ]]; then
@@ -69,8 +69,8 @@ jobs:
           path = pathlib.Path("app/build.gradle.kts")
           content = path.read_text()
           version_name, version_code = sys.argv[1], sys.argv[2]
-          content, name_count = re.subn(r'versionName\\s*=\\s*"[^"]+"', f'versionName = "{version_name}"', content, count=1)
-          content, code_count = re.subn(r'versionCode\\s*=\\s*[0-9]+', f'versionCode = {version_code}', content, count=1)
+          content, name_count = re.subn(r'versionName\s*=\s*"[^"]+"', f'versionName = "{version_name}"', content, count=1)
+          content, code_count = re.subn(r'versionCode\s*=\s*[0-9]+', f'versionCode = {version_code}', content, count=1)
           if name_count != 1 or code_count != 1:
               raise SystemExit("Could not update versionName/versionCode exactly once.")
           path.write_text(content)
