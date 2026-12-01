@@ -59,6 +59,7 @@ class MainActivity : BaseActivity() {
     private var demoStartedAt = 0L
     private var celebrationStartedAt: Long? = null
     private var celebrationDialogShown = false
+    private var uninstallLaunching = false
     private var celebrationDialog: androidx.appcompat.app.AlertDialog? = null
     private var offlineSnackbar: Snackbar? = null
     private var offlineExitRunnable: Runnable? = null
@@ -607,7 +608,7 @@ class MainActivity : BaseActivity() {
             val button = dialog.getButton(androidx.appcompat.app.AlertDialog.BUTTON_POSITIVE)
             button.setOnClickListener {
                 dialog.dismiss()
-                finishAffinity()
+                requestSelfUninstall()
             }
             val closeAt = SystemClock.elapsedRealtime() + 5_000L
             val countdown = object : Runnable {
@@ -616,13 +617,32 @@ class MainActivity : BaseActivity() {
                     val secondsLeft = ((closeAt - SystemClock.elapsedRealtime()).coerceAtLeast(0L) + 999L) / 1_000L
                     button.text = getString(R.string.close_now, secondsLeft)
                     dialog.setMessage(getString(R.string.celebration_done_message, secondsLeft))
-                    if (secondsLeft == 0L) finishAffinity() else handler.postDelayed(this, 250L)
+                    if (secondsLeft == 0L) {
+                        dialog.dismiss()
+                        requestSelfUninstall()
+                    } else handler.postDelayed(this, 250L)
                 }
             }
             handler.post(countdown)
         }
         celebrationDialog = dialog
         dialog.show()
+    }
+
+    private fun requestSelfUninstall() {
+        if (uninstallLaunching || isFinishing || isDestroyed) return
+        uninstallLaunching = true
+        val uninstallIntent = Intent(Intent.ACTION_UNINSTALL_PACKAGE).apply {
+            data = Uri.parse("package:$packageName")
+            putExtra(Intent.EXTRA_RETURN_RESULT, true)
+        }
+        try {
+            startActivity(uninstallIntent)
+        } catch (_: Exception) {
+            uninstallLaunching = false
+            Toast.makeText(this, R.string.uninstall_unavailable, Toast.LENGTH_LONG).show()
+            finishAffinity()
+        }
     }
 
     private fun configureVideo() {

@@ -11,7 +11,7 @@ Aplikasi Android penghitung waktu menuju 1 Januari 2027, dengan tema Material Yo
 - Sebelas notifikasi ucapan dengan jeda dua detik, tombol aksi, teks multibahasa, dan efek kembang api.
 - Video YouTube tertanam; pemutaran otomatis dicoba pada 23:58:59 tanggal 31 Desember 2026. YouTube atau Android dapat membatasi autoplay pada perangkat tertentu.
 - Menu **Tentang** dan **Fitur Dev**. Fitur Dev hanya tampil untuk email pemilik yang dikonfigurasi, memakai waktu perangkat, dan menyediakan demo/reset perayaan.
-- Setelah perayaan 20 detik, aplikasi menampilkan dialog lalu menutup dirinya lima detik kemudian. Android tidak mengizinkan aplikasi menghapus instalasinya sendiri, jadi aplikasi tetap terpasang.
+- Setelah perayaan 20 detik, aplikasi menampilkan dialog. Lima detik kemudian Android membuka konfirmasi untuk menghapus NewYear. Penghapusan tetap perlu dikonfirmasi di Android; jika dibatalkan, aplikasi tetap terpasang.
 
 Notifikasi selalu berasal dari aplikasi **NewYear**. Nama layanan pada isi notifikasi digunakan sebagai ucapan/parodi; aplikasi tidak mengirim notifikasi yang menyamar sebagai aplikasi lain. Izin kamera hanya diminta bila tombol lampu kilat dipilih. Aplikasi tidak meminta izin overlay atau mematikan optimisasi baterai.
 

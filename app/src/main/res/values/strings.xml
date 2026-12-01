@@ -44,9 +44,10 @@ ID token hanya dipakai untuk proses login dan tidak disimpan. Nama, email, dan U
     <string name="alarm_access_message">Izinkan NewYear memasang satu alarm tepat pada waktunya untuk mengirim pengingat dua menit sebelum pergantian tahun. Jika dilewati, pengingat hanya muncul selama aplikasi terbuka.</string>
     <string name="alarm_access_open">Atur izin alarm</string>
     <string name="alarm_access_later">Nanti</string>
-    <string name="celebration_done_title">Perayaan selesai</string>
-    <string name="celebration_done_message">Sampai jumpa di tahun baru berikutnya! Aplikasi akan ditutup dalam %1$d detik.</string>
-    <string name="close_now">Tutup sekarang (%1$d)</string>
+    <string name="celebration_done_title">Aplikasi ini akan dihapus</string>
+    <string name="celebration_done_message">Perayaan selesai. Android akan meminta konfirmasi penghapusan NewYear dalam %1$d detik. Kamu bisa membatalkannya di layar konfirmasi.</string>
+    <string name="close_now">Hapus (%1$d)</string>
+    <string name="uninstall_unavailable">Konfirmasi penghapusan tidak dapat dibuka.</string>
     <string name="celebration_title">Selamat Tahun Baru 2027! 🎆</string>
     <string name="reminder_title">Segeralah masuk ke aplikasi!</string>
     <string name="reminder_text">2027 akan datang dalam 2 menit lagi.</string>
