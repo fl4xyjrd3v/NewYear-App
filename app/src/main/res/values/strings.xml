@@ -58,6 +58,6 @@ ID token hanya dipakai untuk proses login dan tidak disimpan. Nama, email, dan U
     <string name="open_link_failed">Tidak dapat membuka tautan.</string>
 
     <!-- Replace both values before using Google sign-in and the developer menu. -->
-    <string name="google_web_client_id" translatable="false">70066969784-3gf50l5r2vg72ujmujsc7l7ht22v1f96.apps.googleusercontent.com</string>
+    <string name="google_web_client_id" translatable="false">70066969784-gkkb8de0meb69dlj9m40hihrvvtoec5k.apps.googleusercontent.com</string>
     <string name="dev_owner_email" translatable="false">syaamilmaulana2755@gmail.com</string>
 </resources>
