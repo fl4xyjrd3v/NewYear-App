@@ -3,6 +3,8 @@
     <!--
         Tema selalu gelap: Application memaksa MODE_NIGHT_YES, sehingga
         DynamicColors (Material You) memakai skema warna gelap dari wallpaper.
+        Layar utama mengambil warna latar dari atribut tema ini, jadi tampilannya
+        tetap selaras baik dengan warna dinamis maupun palet cadangan.
     -->
     <style name="Theme.NewYear" parent="Theme.Material3.Dark.NoActionBar">
         <item name="colorPrimary">@color/ny_primary</item>
@@ -13,8 +15,15 @@
         <item name="colorOnSecondary">@color/ny_on_secondary</item>
         <item name="colorSecondaryContainer">@color/ny_secondary_container</item>
         <item name="colorOnSecondaryContainer">@color/ny_on_secondary_container</item>
+        <item name="colorTertiary">@color/ny_tertiary</item>
+        <item name="colorOnTertiary">@color/ny_on_tertiary</item>
+        <item name="colorTertiaryContainer">@color/ny_tertiary_container</item>
+        <item name="colorOnTertiaryContainer">@color/ny_on_tertiary_container</item>
         <item name="colorSurface">@color/ny_surface</item>
         <item name="colorOnSurface">@color/ny_on_surface</item>
+        <item name="colorOnSurfaceVariant">@color/ny_on_surface_variant</item>
+        <item name="colorOutline">@color/ny_outline</item>
+        <item name="colorOutlineVariant">@color/ny_outline_variant</item>
         <item name="android:colorBackground">@color/ny_surface</item>
         <item name="colorSurfaceContainerLow">@color/ny_surface_container_low</item>
         <item name="colorSurfaceContainer">@color/ny_surface_container</item>

@@ -1,20 +1,28 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Warna cadangan (Android 11 ke bawah / dynamic color dimatikan). -->
-    <color name="ny_primary">#FFD166</color>
-    <color name="ny_on_primary">#3F2E00</color>
-    <color name="ny_primary_container">#5B4300</color>
-    <color name="ny_on_primary_container">#FFDEA0</color>
-    <color name="ny_secondary">#D9C3A0</color>
-    <color name="ny_on_secondary">#3B2F15</color>
-    <color name="ny_secondary_container">#54452A</color>
-    <color name="ny_on_secondary_container">#F6E0BB</color>
-    <color name="ny_surface">#17130B</color>
-    <color name="ny_on_surface">#EBE1D4</color>
-    <color name="ny_surface_container_low">#1F1B13</color>
-    <color name="ny_surface_container">#231F17</color>
-    <color name="ny_surface_container_high">#2E2921</color>
-    <color name="ny_surface_container_highest">#39342B</color>
+    <!-- Palet "tengah malam": indigo dalam, aksen lavender, mint, dan rose.
+         Dipakai saat Dynamic Colors tidak tersedia (Android 11 ke bawah / dimatikan). -->
+    <color name="ny_primary">#BFB2FF</color>
+    <color name="ny_on_primary">#2A1A6E</color>
+    <color name="ny_primary_container">#41308A</color>
+    <color name="ny_on_primary_container">#E3DCFF</color>
+    <color name="ny_secondary">#7FE6D6</color>
+    <color name="ny_on_secondary">#00382F</color>
+    <color name="ny_secondary_container">#00534A</color>
+    <color name="ny_on_secondary_container">#9CF4E4</color>
+    <color name="ny_tertiary">#FFB1C8</color>
+    <color name="ny_on_tertiary">#5E1131</color>
+    <color name="ny_tertiary_container">#7B2948</color>
+    <color name="ny_on_tertiary_container">#FFD9E3</color>
+    <color name="ny_surface">#0F1020</color>
+    <color name="ny_on_surface">#E5E1EC</color>
+    <color name="ny_on_surface_variant">#C8C4D4</color>
+    <color name="ny_outline">#928F9E</color>
+    <color name="ny_outline_variant">#474553</color>
+    <color name="ny_surface_container_low">#161728</color>
+    <color name="ny_surface_container">#1A1B2E</color>
+    <color name="ny_surface_container_high">#252639</color>
+    <color name="ny_surface_container_highest">#303144</color>
 
     <color name="ic_launcher_background">#1B1B2F</color>
 </resources>

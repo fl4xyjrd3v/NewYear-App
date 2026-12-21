@@ -3,10 +3,16 @@
     <string name="app_name">NewYear</string>
     <string name="profile_photo_description">Foto profil Google</string>
     <string name="menu_description">Buka menu</string>
-    <string name="greeting_default">🎆 Siap menyambut tahun baru?</string>
+    <string name="greeting_default">Siap menyambut 2027? 🎆</string>
     <string name="countdown_label">1 Januari 2027 dalam:</string>
+    <string name="countdown_label_after">2027 sudah berjalan selama:</string>
+    <string name="unit_days">HARI</string>
+    <string name="unit_hours">JAM</string>
+    <string name="unit_minutes">MENIT</string>
+    <string name="unit_seconds">DETIK</string>
     <string name="video_heading">🎵 Temani hitung mundur</string>
-    <string name="video_description">Video TheFatRat - Xenogenesis dari YouTube</string>
+    <string name="video_description">Video pendamping hitung mundur dari YouTube</string>
+    <string name="video_open_youtube">Video tidak bisa disematkan. Ketuk untuk buka di YouTube.</string>
     <string name="video_caption">Video ini akan otomatis diputar saat jam 23.58.59 pada 31 Desember 2026.</string>
     <string name="footer_format">© %1$d Flaxbytz, All Rights Reserved</string>
     <string name="about_title">Tentang</string>
@@ -48,6 +54,7 @@ ID token hanya dipakai untuk proses login dan tidak disimpan. Nama, email, dan U
     <string name="celebration_done_message">Perayaan selesai. Android akan meminta konfirmasi penghapusan NewYear dalam %1$d detik. Kamu bisa membatalkannya di layar konfirmasi.</string>
     <string name="close_now">Hapus (%1$d)</string>
     <string name="uninstall_unavailable">Konfirmasi penghapusan tidak dapat dibuka.</string>
+    <string name="uninstall_cancelled">Penghapusan dibatalkan.</string>
     <string name="celebration_title">Selamat Tahun Baru 2027! 🎆</string>
     <string name="reminder_title">Segeralah masuk ke aplikasi!</string>
     <string name="reminder_text">2027 akan datang dalam 2 menit lagi.</string>
@@ -56,6 +63,9 @@ ID token hanya dipakai untuk proses login dan tidak disimpan. Nama, email, dan U
     <string name="camera_permission_message">Izin kamera dibutuhkan untuk menyalakan lampu kilat.</string>
     <string name="flash_unavailable">Lampu kilat tidak tersedia di perangkat ini.</string>
     <string name="open_link_failed">Tidak dapat membuka tautan.</string>
+
+    <!-- Video yang diputar saat hitung mundur. Boleh format youtu.be/ID atau youtube.com/watch?v=ID. -->
+    <string name="youtube_url" translatable="false">https://youtu.be/2Ax_EIb1zks?si=q2lfII2EipAqV8SD</string>
 
     <!-- Replace both values before using Google sign-in and the developer menu. -->
     <string name="google_web_client_id" translatable="false">70066969784-gkkb8de0meb69dlj9m40hihrvvtoec5k.apps.googleusercontent.com</string>
