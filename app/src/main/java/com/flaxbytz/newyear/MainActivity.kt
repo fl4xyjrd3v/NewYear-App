@@ -8,6 +8,7 @@ import android.graphics.Color
 import android.graphics.drawable.GradientDrawable
 import android.hardware.camera2.CameraCharacteristics
 import android.hardware.camera2.CameraManager
+import android.media.AudioManager
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
@@ -54,6 +55,7 @@ import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 import kotlin.math.ceil
+import kotlin.math.roundToInt
 
 class MainActivity : BaseActivity() {
 
@@ -76,6 +78,7 @@ class MainActivity : BaseActivity() {
     private var fireworks: FireworksView? = null
     private var celebrationToast: Toast? = null
     private var lastShownSecond = -1L
+    private var volumeAdjusted = false
     private var nextTickDelayMs = 1_000L
     private var lastBackgroundColors: IntArray? = null
     private var videoMisses = 0
@@ -177,6 +180,8 @@ class MainActivity : BaseActivity() {
     override fun onResume() {
         super.onResume()
         binding.videoView.onResume()
+        // Kembali dari layar konfirmasi penghapusan (dibatalkan): izinkan meminta lagi.
+        uninstallLaunching = false
         if (videoPlaybackRequested) {
             handler.removeCallbacks(videoWatchdog)
             handler.postDelayed(videoWatchdog, 1_500L)
@@ -456,6 +461,7 @@ class MainActivity : BaseActivity() {
             demoStartedAt = SystemClock.elapsedRealtime()
             celebrationStartedAt = demoStartedAt
             celebrationDialogShown = false
+            uninstallLaunching = false
             onNewYear(0L)
             startTicker()
             true
@@ -616,12 +622,19 @@ class MainActivity : BaseActivity() {
             Prefs.markReminderSent(this)
         }
 
+        // 23:58:58: volume media dinaikkan (bila lebih rendah) atau diturunkan (bila lebih tinggi) ke 75%.
+        if (!volumeAdjusted && remainingMillis <= 62_000L && remainingMillis > -VIDEO_WINDOW_AFTER_MILLIS) {
+            volumeAdjusted = true
+            setMediaVolumePercent(MEDIA_VOLUME_PERCENT)
+        }
+
         // Jendela video: mulai 61 detik sebelum tahun baru dan tetap berlaku sesudahnya,
         // supaya video diputar lagi bila activity dibuat ulang saat perayaan berlangsung.
         if (!videoPlaybackRequested &&
             remainingMillis <= 61_000L && remainingMillis > -VIDEO_WINDOW_AFTER_MILLIS
         ) {
             videoPlaybackRequested = true
+            setMediaVolumePercent(MEDIA_VOLUME_PERCENT)
             playVideo()
             handler.removeCallbacks(videoWatchdog)
             handler.postDelayed(videoWatchdog, 3_000L)
@@ -791,14 +804,15 @@ class MainActivity : BaseActivity() {
             .setMessage(getString(R.string.celebration_done_message, 5))
             .setPositiveButton(getString(R.string.close_now, 5), null)
             .create()
-        // Ketuk di luar dialog (atau tombol Kembali) membatalkan penghapusan otomatis.
-        dialog.setCancelable(true)
-        dialog.setCanceledOnTouchOutside(true)
-        dialog.setOnCancelListener { showToast(R.string.uninstall_cancelled) }
+        // Dialog tidak bisa ditutup: ketuk di luar dan tombol Kembali diabaikan. Penghapusan
+        // diminta saat tombol "Hapus(X)" diketuk, atau otomatis saat hitung mundur 5 detik habis.
+        dialog.setCancelable(false)
+        dialog.setCanceledOnTouchOutside(false)
         dialog.setOnDismissListener { if (celebrationDialog === dialog) celebrationDialog = null }
         dialog.setOnShowListener {
             val button = dialog.getButton(androidx.appcompat.app.AlertDialog.BUTTON_POSITIVE)
             button.setOnClickListener {
+                button.isEnabled = false
                 dialog.dismiss()
                 requestSelfUninstall()
             }
@@ -821,16 +835,25 @@ class MainActivity : BaseActivity() {
         dialog.show()
     }
 
+    /** Samakan volume media perangkat ke [percent]% dari maksimum, ke atas maupun ke bawah. */
+    private fun setMediaVolumePercent(percent: Int) {
+        val audio = getSystemService(AudioManager::class.java) ?: return
+        val max = audio.getStreamMaxVolume(AudioManager.STREAM_MUSIC)
+        val target = (max * percent / 100f).roundToInt().coerceIn(0, max)
+        runCatching { audio.setStreamVolume(AudioManager.STREAM_MUSIC, target, AudioManager.FLAG_SHOW_UI) }
+    }
+
     private fun requestSelfUninstall() {
         if (uninstallLaunching || isFinishing || isDestroyed) return
         uninstallLaunching = true
-        val uninstallIntent = Intent(Intent.ACTION_UNINSTALL_PACKAGE).apply {
-            data = Uri.parse("package:$packageName")
-            putExtra(Intent.EXTRA_RETURN_RESULT, true)
+        val target = Uri.parse("package:$packageName")
+        // Coba ACTION_UNINSTALL_PACKAGE dulu; sebagian ROM hanya menangani ACTION_DELETE.
+        val launched = listOf(Intent.ACTION_UNINSTALL_PACKAGE, Intent.ACTION_DELETE).any { action ->
+            runCatching {
+                startActivity(Intent(action, target).apply { putExtra(Intent.EXTRA_RETURN_RESULT, true) })
+            }.isSuccess
         }
-        try {
-            startActivity(uninstallIntent)
-        } catch (_: Exception) {
+        if (!launched) {
             uninstallLaunching = false
             Toast.makeText(this, R.string.uninstall_unavailable, Toast.LENGTH_LONG).show()
             finishAffinity()
@@ -928,5 +951,6 @@ class MainActivity : BaseActivity() {
         private const val MENU_RESET = 103
         private const val CELEBRATION_MILLIS = 25_000L
         private const val VIDEO_WINDOW_AFTER_MILLIS = 600_000L
+        private const val MEDIA_VOLUME_PERCENT = 75
     }
 }

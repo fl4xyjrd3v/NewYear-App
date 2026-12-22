@@ -52,9 +52,8 @@ ID token hanya dipakai untuk proses login dan tidak disimpan. Nama, email, dan U
     <string name="alarm_access_later">Nanti</string>
     <string name="celebration_done_title">Aplikasi ini akan dihapus</string>
     <string name="celebration_done_message">Perayaan selesai. Android akan meminta konfirmasi penghapusan NewYear dalam %1$d detik. Kamu bisa membatalkannya di layar konfirmasi.</string>
-    <string name="close_now">Hapus (%1$d)</string>
+    <string name="close_now">Hapus(%1$d)</string>
     <string name="uninstall_unavailable">Konfirmasi penghapusan tidak dapat dibuka.</string>
-    <string name="uninstall_cancelled">Penghapusan dibatalkan.</string>
     <string name="celebration_title">Selamat Tahun Baru 2027! 🎆</string>
     <string name="reminder_title">Segeralah masuk ke aplikasi!</string>
     <string name="reminder_text">2027 akan datang dalam 2 menit lagi.</string>
