@@ -115,6 +115,17 @@ jobs:
       - name: Setup Google Cloud SDK
         uses: google-github-actions/setup-gcloud@v2
 
+      - name: Enable Firebase Test Lab APIs
+        env:
+          FIREBASE_PROJECT_ID: ${{ secrets.FIREBASE_PROJECT_ID }}
+        run: |
+          set -euo pipefail
+          if [[ -z "$FIREBASE_PROJECT_ID" ]]; then
+            echo "::error::Add FIREBASE_PROJECT_ID to GitHub Actions secrets."
+            exit 1
+          fi
+          gcloud services enable testing.googleapis.com toolresults.googleapis.com --project "$FIREBASE_PROJECT_ID"
+
       - name: Build non-debuggable benchmark APKs
         run: gradle :app:assembleBenchmark :benchmark:assemble --stacktrace
 
@@ -140,7 +151,7 @@ jobs:
   release:
     name: Sign and publish release
     needs: [validate, instrumentation, physical-benchmark]
-    if: github.ref == 'refs/heads/main'
+    if: github.ref == 'refs/heads/main' && github.event_name == 'push' && startsWith(github.event.head_commit.message, 'release:')
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
