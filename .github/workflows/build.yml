@@ -15,7 +15,7 @@ permissions:
   contents: write
 
 concurrency:
-  group: android-release-${ github.ref }}
+  group: android-release-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
@@ -102,7 +102,7 @@ jobs:
       - name: Authenticate to Google Cloud
         uses: google-github-actions/auth@v2
         with:
-          credentials_json: ${ secrets.FIREBASE_SERVICE_ACCOUNT }}
+          credentials_json: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
 
       - name: Setup Google Cloud SDK
         uses: google-github-actions/setup-gcloud@v2
@@ -112,7 +112,7 @@ jobs:
 
       - name: Run on a physical Pixel 6
         env:
-          FIREBASE_PROJECT_ID: ${ secrets.FIREBASE_PROJECT_ID }}
+          FIREBASE_PROJECT_ID: ${{ secrets.FIREBASE_PROJECT_ID }}
         run: |
           set -euo pipefail
           if [[ -z "$FIREBASE_PROJECT_ID" ]]; then
@@ -127,7 +127,7 @@ jobs:
             --device model=oriole,version=34,locale=en,orientation=portrait \
             --timeout 10m \
             --results-history-name "NewYear physical startup benchmark" \
-            --results-dir "${ github.run_id }}-${ github.run_attempt }}"
+            --results-dir "${{ github.run_id }}-${{ github.run_attempt }}"
 
   release:
     name: Sign and publish release
@@ -158,10 +158,10 @@ jobs:
 
       - name: Prepare release signing key
         env:
-          KEYSTORE_BASE64: ${ secrets.KEYSTORE_BASE64 }}
-          KEYSTORE_PASSWORD: ${ secrets.KEYSTORE_PASSWORD }}
-          KEY_ALIAS: ${ secrets.KEY_ALIAS }}
-          KEY_PASSWORD: ${ secrets.KEY_PASSWORD }}
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
         shell: bash
         run: |
           set -euo pipefail
@@ -225,15 +225,15 @@ jobs:
 
       - name: Build debug and signed release APKs
         env:
-          KEYSTORE_PASSWORD: ${ secrets.KEYSTORE_PASSWORD }}
-          KEY_ALIAS: ${ secrets.KEY_ALIAS }}
-          KEY_PASSWORD: ${ secrets.KEY_PASSWORD }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
         run: gradle assembleDebug assembleRelease --stacktrace
 
       - name: Commit version and create release tag after successful build
         env:
-          VERSION_NAME: ${ steps.version.outputs.name }}
-          RELEASE_TAG: ${ steps.version.outputs.tag }}
+          VERSION_NAME: ${{ steps.version.outputs.name }}
+          RELEASE_TAG: ${{ steps.version.outputs.tag }}
         shell: bash
         run: |
           set -euo pipefail
@@ -251,7 +251,7 @@ jobs:
 
       - name: Prepare release files
         env:
-          VERSION_NAME: ${ steps.version.outputs.name }}
+          VERSION_NAME: ${{ steps.version.outputs.name }}
         run: |
           set -euo pipefail
           mkdir -p release-files
@@ -262,14 +262,14 @@ jobs:
       - name: Upload both APKs as workflow artifact
         uses: actions/upload-artifact@v4
         with:
-          name: NewYear-${ steps.version.outputs.name }}-APKs
+          name: NewYear-${{ steps.version.outputs.name }}-APKs
           path: release-files/*.apk
           if-no-files-found: error
 
       - name: Publish GitHub Release with debug and release APK
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: ${ steps.version.outputs.tag }}
-          name: NewYear App ${ steps.version.outputs.tag }}
+          tag_name: ${{ steps.version.outputs.tag }}
+          name: NewYear App ${{ steps.version.outputs.tag }}
           files: release-files/*.apk
           generate_release_notes: true
