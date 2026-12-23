@@ -150,7 +150,7 @@ jobs:
             --type instrumentation \
             --app app/build/outputs/apk/benchmark/app-benchmark.apk \
             --test "$TEST_APK" \
-            --device model=oriole,version=34,locale=en,orientation=portrait \
+            --device model=oriole,version=33,locale=en,orientation=portrait \
             --timeout 10m \
             --results-history-name "NewYear physical startup benchmark" \
             --results-dir "${{ github.run_id }}-${{ github.run_attempt }}"
