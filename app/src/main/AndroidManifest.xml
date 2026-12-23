@@ -20,6 +20,8 @@
         android:usesCleartextTraffic="false"
         android:theme="@style/Theme.NewYear">
 
+        <profileable android:shell="true" />
+
         <activity
             android:name=".MainActivity"
             android:exported="true"
