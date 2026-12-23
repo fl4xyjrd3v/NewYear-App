@@ -1,6 +1,6 @@
 # Firebase Test Lab setup
 
-The physical-device macrobenchmark is manual-only so normal pushes do not consume the Firebase Test Lab daily quota.
+The physical-device macrobenchmark runs automatically on every push to any branch and on manual workflow dispatch. Normal push runs use Firebase Test Lab, not Google Cloud Developer Device Platform.
 
 ## 1. Create the Firebase project
 
@@ -18,15 +18,12 @@ In the repository, open **Settings → Secrets and variables → Actions → New
 
 Never commit the service-account JSON or paste it into source files. Keep the existing Android signing secrets separate.
 
-## 3. Run a physical-device benchmark
+## 3. Automatic physical-device benchmark
 
-1. Open **Actions → Validate and Publish Android Release**.
-2. Select **Run workflow** on the `main` branch.
-3. Check **Run the Firebase Test Lab physical-device benchmark**.
-4. Start the workflow and inspect the `physical-benchmark` job and its Firebase Test Lab result link.
+Every push triggers the Firebase Test Lab physical-device macrobenchmark after the validation job succeeds. The emulator instrumentation tests run separately. The release job waits for validation, emulator instrumentation, and the physical-device benchmark to succeed.
 
-The current device target is a physical Pixel 6 (`oriole`, API 34). This Macrobenchmark measures cold startup and initial frame timing; it does not claim to measure every celebration effect. The job is deliberately opt-in because physical-device usage is quota-limited.
+The current device target is a physical Pixel 6 (`oriole`, API 34). This Macrobenchmark measures cold startup and initial frame timing; it does not claim to measure every celebration effect.
 
-## Cost control
+## Cost and quota
 
-Start on Spark and leave the physical benchmark checkbox off for ordinary commits. The workflow does not enable billing or upgrade the Firebase project. If the free physical-device quota is exhausted, wait for the quota reset rather than switching to Blaze automatically.
+Firebase Test Lab usage is subject to the project's plan and its physical-device quota. The workflow does not enable billing or upgrade the Firebase project automatically. If the available quota is exhausted, the physical benchmark can fail until quota becomes available again. Check the Firebase / Google Cloud usage and billing pages before relying on unattended runs.
