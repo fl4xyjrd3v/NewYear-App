@@ -42,7 +42,7 @@ jobs:
           gradle-version: "8.13"
 
       - name: Android Lint, unit tests, and benchmark APK compilation
-        run: gradle lint testDebugUnitTest assembleDebug :app:assembleBenchmark :benchmark:assembleBenchmarkAndroidTest --stacktrace
+        run: gradle lint testDebugUnitTest assembleDebug :app:assembleBenchmark :benchmark:assemble --stacktrace
 
   instrumentation:
     name: Emulator instrumentation tests
@@ -108,7 +108,7 @@ jobs:
         uses: google-github-actions/setup-gcloud@v2
 
       - name: Build non-debuggable benchmark APKs
-        run: gradle :app:assembleBenchmark :benchmark:assembleBenchmarkAndroidTest --stacktrace
+        run: gradle :app:assembleBenchmark :benchmark:assemble --stacktrace
 
       - name: Run on a physical Pixel 6
         env:
@@ -123,7 +123,7 @@ jobs:
             --project "$FIREBASE_PROJECT_ID" \
             --type instrumentation \
             --app app/build/outputs/apk/benchmark/app-benchmark.apk \
-            --test benchmark/build/outputs/apk/androidTest/benchmark/benchmark-benchmark-androidTest.apk \
+            --test "$(find benchmark/build/outputs/apk -type f -name '*androidTest.apk' -print -quit)" \
             --device model=oriole,version=34,locale=en,orientation=portrait \
             --timeout 10m \
             --results-history-name "NewYear physical startup benchmark" \
