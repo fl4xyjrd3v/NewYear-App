@@ -37,7 +37,7 @@ jobs:
       - name: Android Lint, unit tests, and benchmark APK compilation
         run: |
           set -o pipefail
-          gradle lint testDebugUnitTest assembleDebug :app:assembleBenchmark :benchmark:assemble --stacktrace || {
+          gradle lint testDebugUnitTest assembleDebug :app:assembleBenchmark :benchmark:assemble :benchmark:assembleDebugAndroidTest --stacktrace || {
             find app/build/reports -type f -name 'lint-results*.xml' -print -exec cat {} +
             exit 1
           }
@@ -127,7 +127,7 @@ jobs:
           gcloud services enable testing.googleapis.com toolresults.googleapis.com --project "$FIREBASE_PROJECT_ID"
 
       - name: Build non-debuggable benchmark APKs
-        run: gradle :app:assembleBenchmark :benchmark:assemble --stacktrace
+        run: gradle :app:assembleBenchmark :benchmark:assemble :benchmark:assembleDebugAndroidTest --stacktrace
 
       - name: Run on a physical Pixel 6
         env:
@@ -138,11 +138,18 @@ jobs:
             echo "::error::Add FIREBASE_PROJECT_ID to GitHub Actions secrets."
             exit 1
           fi
+          TEST_APK="$(find benchmark/build/outputs/apk -type f -name '*androidTest.apk' -print -quit)"
+          if [[ -z "$TEST_APK" || ! -s "$TEST_APK" ]]; then
+            echo "::error::Macrobenchmark instrumentation APK was not generated."
+            find benchmark/build/outputs -maxdepth 7 -type f -print || true
+            exit 1
+          fi
+          echo "Using macrobenchmark test APK: $TEST_APK"
           gcloud firebase test android run \
             --project "$FIREBASE_PROJECT_ID" \
             --type instrumentation \
             --app app/build/outputs/apk/benchmark/app-benchmark.apk \
-            --test "$(find benchmark/build/outputs/apk -type f -name '*androidTest.apk' -print -quit)" \
+            --test "$TEST_APK" \
             --device model=oriole,version=34,locale=en,orientation=portrait \
             --timeout 10m \
             --results-history-name "NewYear physical startup benchmark" \
