@@ -82,7 +82,7 @@ jobs:
           api-level: 35
           arch: x86_64
           profile: pixel_2
-          script: gradle connectedDebugAndroidTest --stacktrace
+          script: gradle :app:connectedDebugAndroidTest --stacktrace
 
   physical-benchmark:
     name: Firebase Test Lab physical-device macrobenchmark
