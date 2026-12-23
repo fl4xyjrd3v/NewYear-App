@@ -59,15 +59,15 @@ class CelebrationFxView(context: Context) : View(context) {
 
     private val toasts = ToastSwarmEffect(resources.displayMetrics)
 
-    // Urutan daftar = urutan gambar: yang paling belakang lebih dulu.
-    private val effects: List<FxEffect> = listOf(
-        AuroraEffect(resources.displayMetrics),
-        GoldenShowerEffect(resources.displayMetrics),
-        RibbonStormEffect(resources.displayMetrics),
-        BalloonEffect(resources.displayMetrics),
-        DuckEffect(context),
-        TeapotEffect(context),
-        toasts
+    // Offset bertahap mencegah seluruh efek mulai dan menginisialisasi aset pada frame pertama.
+    private val effects: List<Pair<Long, FxEffect>> = listOf(
+        0L to AuroraEffect(resources.displayMetrics),
+        350L to GoldenShowerEffect(resources.displayMetrics),
+        700L to RibbonStormEffect(resources.displayMetrics),
+        1_050L to BalloonEffect(resources.displayMetrics),
+        1_400L to DuckEffect(context),
+        1_750L to TeapotEffect(context),
+        2_100L to toasts
     )
 
     private var running = false
@@ -76,7 +76,7 @@ class CelebrationFxView(context: Context) : View(context) {
 
     /** Mulai perayaan tahun [year]; [ageMillis] adalah waktu yang sudah lewat sejak 00:00:00. */
     fun start(ageMillis: Long, year: Int) {
-        effects.forEach { it.reset() }
+        effects.forEach { it.second.reset() }
         toasts.year = year
         val now = SystemClock.uptimeMillis()
         startedAt = now - ageMillis
@@ -88,7 +88,7 @@ class CelebrationFxView(context: Context) : View(context) {
 
     fun stop() {
         running = false
-        effects.forEach { it.reset() }
+        effects.forEach { it.second.reset() }
         visibility = GONE
     }
 
@@ -113,7 +113,10 @@ class CelebrationFxView(context: Context) : View(context) {
         } else {
             canvas.save()
         }
-        effects.forEach { it.draw(canvas, width.toFloat(), height.toFloat(), t, dt) }
+        effects.forEach { (startAt, effect) ->
+            val effectAge = t - startAt / 1_000f
+            if (effectAge >= 0f) effect.draw(canvas, width.toFloat(), height.toFloat(), effectAge, dt)
+        }
         canvas.restoreToCount(layer)
         postInvalidateOnAnimation()
     }
