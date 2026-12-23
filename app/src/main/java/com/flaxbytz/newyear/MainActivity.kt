@@ -427,6 +427,10 @@ class MainActivity : BaseActivity() {
         val photo = profileBitmap
         if (photo != null) content.popupPhoto.setImageDrawable(circularPhoto(photo))
         else content.popupPhoto.setImageResource(R.drawable.ic_profile)
+        content.popupLogout.setOnClickListener {
+            accountPopup?.dismiss()
+            showLogoutPrompt()
+        }
         accountPopup = PopupWindow(
             content.root,
             ViewGroup.LayoutParams.WRAP_CONTENT,
@@ -442,7 +446,7 @@ class MainActivity : BaseActivity() {
 
     private fun showLogoutPrompt() {
         MaterialAlertDialogBuilder(this)
-            .setIcon(R.drawable.ic_star)
+            .setIcon(R.drawable.ic_logout)
             .setTitle(R.string.logout_title)
             .setMessage(R.string.logout_message)
             .setPositiveButton(R.string.logout_confirm) { _, _ ->
