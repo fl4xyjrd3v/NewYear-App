@@ -87,6 +87,7 @@ class MainActivity : BaseActivity() {
     private var celebrationToast: Toast? = null
     private var lastShownSecond = -1L
     private var volumeAdjusted = false
+    private var celebrationEndVolumeMuted = false
     private var nextTickDelayMs = 1_000L
     private var lastBackgroundColors: IntArray? = null
     private var videoMisses = 0
@@ -716,6 +717,7 @@ class MainActivity : BaseActivity() {
 
     /** Detik ke-30 dan seterusnya: video berhenti, lalu popup hapus muncul. */
     private fun finishCelebration() {
+        muteMediaVolumeAtCelebrationEnd()
         stopVideo()
         // Popup juga muncul lagi bila app ditutup paksa setelah perayaan tanpa sempat memilih.
         val witnessed = celebrationStartedAt != null ||
@@ -736,6 +738,7 @@ class MainActivity : BaseActivity() {
         videoPreloadRequested = false
         videoStopped = false
         volumeAdjusted = false
+        celebrationEndVolumeMuted = false
         celebrationStartedAt = null
         celebrationDialogShown = false
         pendingUninstall = false
@@ -895,7 +898,10 @@ class MainActivity : BaseActivity() {
             schedule(index * slot, ageMillis) { showFakeCloudflareError(index + 1, (slot - 250L).toInt()) }
         }
         sendCelebrationMessages(ageMillis)
-        schedule(CELEBRATION_MILLIS, ageMillis) { stopCelebrationEffects() }
+        schedule(CELEBRATION_MILLIS, ageMillis) {
+            stopCelebrationEffects()
+            muteMediaVolumeAtCelebrationEnd()
+        }
     }
 
     private fun showCelebrationToast(message: String) {
@@ -1011,6 +1017,13 @@ class MainActivity : BaseActivity() {
         dialog.setOnDismissListener { if (stayDialog === dialog) stayDialog = null }
         stayDialog = dialog
         dialog.show()
+    }
+
+    /** Bisukan media tepat saat rangkaian perayaan 30 detik selesai. */
+    private fun muteMediaVolumeAtCelebrationEnd() {
+        if (celebrationEndVolumeMuted) return
+        celebrationEndVolumeMuted = true
+        setMediaVolumePercent(0)
     }
 
     /** Samakan volume media perangkat ke [percent]% dari maksimum, ke atas maupun ke bawah. */
