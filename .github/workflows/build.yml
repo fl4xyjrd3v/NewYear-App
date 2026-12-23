@@ -35,7 +35,12 @@ jobs:
           gradle-version: "8.13"
 
       - name: Android Lint, unit tests, and benchmark APK compilation
-        run: gradle lint testDebugUnitTest assembleDebug :app:assembleBenchmark :benchmark:assemble --stacktrace
+        run: |
+          set -o pipefail
+          gradle lint testDebugUnitTest assembleDebug :app:assembleBenchmark :benchmark:assemble --stacktrace || {
+            find app/build/reports -type f -name 'lint-results*.xml' -print -exec cat {} \\;
+            exit 1
+          }
 
   instrumentation:
     name: Emulator instrumentation tests

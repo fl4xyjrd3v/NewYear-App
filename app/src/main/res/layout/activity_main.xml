@@ -361,14 +361,14 @@
 
                         <com.google.android.material.card.MaterialCardView
                             android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
+                            android:layout_height="220dp"
                             app:cardCornerRadius="20dp"
                             app:cardElevation="0dp">
 
                             <WebView
                                 android:id="@+id/videoView"
                                 android:layout_width="match_parent"
-                                android:layout_height="220dp"
+                                android:layout_height="match_parent"
                                 android:background="@color/ny_surface_container_high"
                                 android:contentDescription="@string/video_description" />
                         </com.google.android.material.card.MaterialCardView>
