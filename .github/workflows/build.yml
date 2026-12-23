@@ -38,7 +38,7 @@ jobs:
         run: |
           set -o pipefail
           gradle lint testDebugUnitTest assembleDebug :app:assembleBenchmark :benchmark:assemble --stacktrace || {
-            find app/build/reports -type f -name 'lint-results*.xml' -print -exec cat {} \\;
+            find app/build/reports -type f -name 'lint-results*.xml' -print -exec cat {} +
             exit 1
           }
 
