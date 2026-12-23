@@ -16,15 +16,18 @@ object ReminderScheduler {
         return context.getSystemService(AlarmManager::class.java).canScheduleExactAlarms()
     }
 
-    fun schedule(context: Context, targetEpochMillis: Long, currentServerEpochMillis: Long): Boolean {
+    /** Pasang alarm dua menit sebelum 1 Januari [year]. */
+    fun schedule(context: Context, year: Int, currentServerEpochMillis: Long): Boolean {
         if (!canSchedule(context)) return false
-        val delay = targetEpochMillis - 120_000L - currentServerEpochMillis
+        val delay = NewYearClock.startOf(year).toEpochMilli() - 120_000L - currentServerEpochMillis
         if (delay <= 0L) return false
         val alarmManager = context.getSystemService(AlarmManager::class.java)
         val pendingIntent = PendingIntent.getBroadcast(
             context,
             REQUEST_CODE,
-            Intent(context, ReminderReceiver::class.java).setAction(ReminderReceiver.ACTION_REMINDER),
+            Intent(context, ReminderReceiver::class.java)
+                .setAction(ReminderReceiver.ACTION_REMINDER)
+                .putExtra(ReminderReceiver.EXTRA_YEAR, year),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
         )
         return runCatching {

@@ -3,11 +3,11 @@ package com.flaxbytz.newyear
 import android.Manifest
 import android.animation.ObjectAnimator
 import android.content.Intent
+import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.Color
+import android.graphics.drawable.ColorDrawable
 import android.graphics.drawable.GradientDrawable
-import android.hardware.camera2.CameraCharacteristics
-import android.hardware.camera2.CameraManager
 import android.media.AudioManager
 import android.net.Uri
 import android.os.Build
@@ -20,13 +20,16 @@ import android.os.Vibrator
 import android.view.Menu
 import android.view.MenuItem
 import android.view.View
+import android.view.ViewGroup
 import android.view.animation.OvershootInterpolator
 import android.webkit.WebChromeClient
 import android.webkit.WebResourceRequest
 import android.webkit.WebView
 import android.webkit.WebViewClient
+import android.widget.PopupWindow
 import android.widget.TextView
 import android.widget.Toast
+import androidx.activity.result.ActivityResultLauncher
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.graphics.ColorUtils
 import androidx.core.graphics.drawable.RoundedBitmapDrawableFactory
@@ -36,8 +39,10 @@ import androidx.credentials.CustomCredential
 import androidx.credentials.GetCredentialRequest
 import androidx.credentials.exceptions.GetCredentialException
 import androidx.credentials.exceptions.NoCredentialException
+import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import com.flaxbytz.newyear.databinding.ActivityMainBinding
+import com.flaxbytz.newyear.databinding.PopupAccountBinding
 import com.google.android.libraries.identity.googleid.GetGoogleIdOption
 import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential
 import com.google.android.libraries.identity.googleid.GoogleIdTokenParsingException
@@ -50,7 +55,6 @@ import kotlinx.coroutines.withContext
 import java.net.HttpURLConnection
 import java.net.URL
 import java.time.Instant
-import java.time.LocalDate
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.util.Locale
@@ -76,6 +80,10 @@ class MainActivity : BaseActivity() {
     private var offlineSnackbar: Snackbar? = null
     private var offlineExitRunnable: Runnable? = null
     private var fireworks: FireworksView? = null
+    private var celebrationFx: CelebrationFxView? = null
+    private var disco: DiscoMode? = null
+    private var accountPopup: PopupWindow? = null
+    private var profileBitmap: Bitmap? = null
     private var celebrationToast: Toast? = null
     private var lastShownSecond = -1L
     private var volumeAdjusted = false
@@ -83,11 +91,20 @@ class MainActivity : BaseActivity() {
     private var lastBackgroundColors: IntArray? = null
     private var videoMisses = 0
     private var videoReloads = 0
+    private var videoPreloadRequested = false
+    private var videoStopped = false
+    private var targetYear = 0
+    private var finishedYear = 0
+    private var reminderShownYear = 0
+    private var pendingUninstall = false
+    private var stayDialog: androidx.appcompat.app.AlertDialog? = null
+    private var cloudflareSnackbar: Snackbar? = null
+    private val torch by lazy { Torch(this, handler) }
+    private val vibrator: Vibrator? by lazy { getSystemService(Vibrator::class.java) }
 
     private val idLocale = Locale("id", "ID")
     private val dateFormatter = DateTimeFormatter.ofPattern("EEEE, d MMMM yyyy", idLocale)
-    private val targetTime: Instant = LocalDate.of(2027, 1, 1)
-        .atStartOfDay(ZoneId.systemDefault()).toInstant()
+    private val clockFormatter = DateTimeFormatter.ofPattern("HH:mm:ss")
 
     private val ticker = object : Runnable {
         override fun run() {
@@ -101,9 +118,9 @@ class MainActivity : BaseActivity() {
     // Player yang sengaja di-pause pengguna dibiarkan.
     private val videoWatchdog = object : Runnable {
         override fun run() {
-            if (isFinishing || isDestroyed || !videoPlaybackRequested) return
+            if (isFinishing || isDestroyed || !videoPlaybackRequested || videoStopped) return
             binding.videoView.evaluateJavascript("newYearPlayerState()") { raw ->
-                if (isFinishing || isDestroyed) return@evaluateJavascript
+                if (isFinishing || isDestroyed || videoStopped) return@evaluateJavascript
                 when (raw?.trim('"')?.toIntOrNull()) {
                     -1, 5 -> {
                         videoMisses = 0
@@ -124,6 +141,17 @@ class MainActivity : BaseActivity() {
             handler.postDelayed(this, 3_000L)
         }
     }
+
+    // Video selesai bersama efek perayaan. Dijadwalkan lewat handler supaya tetap berhenti
+    // walaupun app sedang tidak di layar (ticker mati).
+    private val videoAutoStop = Runnable { stopVideo() }
+
+    private val uninstallLauncher: ActivityResultLauncher<Intent> =
+        registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
+            uninstallLaunching = false
+            // RESULT_OK: app sedang dihapus. Selain itu pengguna menolak di layar konfirmasi.
+            if (result.resultCode != RESULT_OK) showStayDialog()
+        }
 
     private val notificationPermission =
         registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
@@ -147,22 +175,27 @@ class MainActivity : BaseActivity() {
         setContentView(binding.root)
         applySystemBarInsets(binding.rootLayout)
 
-        fireworks = FireworksView(this).also { view ->
-            binding.fireworksOverlay.addView(
-                view,
-                android.widget.FrameLayout.LayoutParams(
-                    android.view.ViewGroup.LayoutParams.MATCH_PARENT,
-                    android.view.ViewGroup.LayoutParams.MATCH_PARENT
-                )
-            )
+        // Efek tambahan digambar dulu, kembang api di atasnya.
+        fun overlayParams() = android.widget.FrameLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT,
+            ViewGroup.LayoutParams.MATCH_PARENT
+        )
+        celebrationFx = CelebrationFxView(this).also { view ->
+            binding.fireworksOverlay.addView(view, overlayParams())
             view.visibility = View.GONE
         }
+        fireworks = FireworksView(this).also { view ->
+            binding.fireworksOverlay.addView(view, overlayParams())
+            view.visibility = View.GONE
+        }
+        disco = DiscoMode(binding.screenLayout, handler)
+
+        // Mode developer mengikuti jam perangkat, jadi status "sudah ditutup" tidak dipakai di sana.
+        finishedYear = if (Prefs.developerMode(this)) 0 else Prefs.finishedYear(this)
+        renderYearTexts(NewYearClock.targetYear(Instant.now(), finishedYear))
 
         binding.ivProfile.setOnClickListener { showAccountPopup() }
-        binding.tvProfileName.setOnClickListener { showAccountPopup() }
-        binding.tvProfileEmail.setOnClickListener { showAccountPopup() }
         binding.ivProfile.setOnLongClickListener { showLogoutPrompt(); true }
-        binding.tvProfileName.setOnLongClickListener { showLogoutPrompt(); true }
         binding.btnMore.setOnClickListener { showOverflowMenu() }
         configureVideo()
 
@@ -180,9 +213,10 @@ class MainActivity : BaseActivity() {
     override fun onResume() {
         super.onResume()
         binding.videoView.onResume()
-        // Kembali dari layar konfirmasi penghapusan (dibatalkan): izinkan meminta lagi.
+        // Kembali dari layar konfirmasi penghapusan: izinkan meminta lagi.
         uninstallLaunching = false
-        if (videoPlaybackRequested) {
+        if (pendingUninstall) requestSelfUninstall()
+        if (videoPlaybackRequested && !videoStopped) {
             handler.removeCallbacks(videoWatchdog)
             handler.postDelayed(videoWatchdog, 1_500L)
         }
@@ -203,10 +237,17 @@ class MainActivity : BaseActivity() {
         handler.removeCallbacks(ticker)
         handler.removeCallbacks(videoWatchdog)
         if (!videoPlaybackRequested) binding.videoView.onPause()
+        accountPopup?.dismiss()
+        torch.stop()
+        vibrator?.cancel()
         super.onStop()
     }
 
     override fun onDestroy() {
+        // Senter harus dipadamkan sebelum antrean handler dibuang.
+        torch.stop()
+        celebrationDialog?.dismiss()
+        stayDialog?.dismiss()
         handler.removeCallbacksAndMessages(null)
         binding.videoView.apply {
             stopLoading()
@@ -352,9 +393,6 @@ class MainActivity : BaseActivity() {
     }
 
     private fun renderProfile() {
-        val name = Prefs.accountName(this).ifBlank { Prefs.accountEmail(this) }
-        binding.tvProfileName.text = name
-        binding.tvProfileEmail.text = Prefs.accountEmail(this)
         val photoUrl = Prefs.accountPhoto(this)
         if (photoUrl.isBlank()) return
 
@@ -368,23 +406,37 @@ class MainActivity : BaseActivity() {
             }.getOrNull()
             if (bitmap != null) runOnUiThread {
                 if (!isDestroyed) {
-                    binding.ivProfile.setImageDrawable(
-                        RoundedBitmapDrawableFactory.create(resources, bitmap).apply { isCircular = true }
-                    )
+                    profileBitmap = bitmap
+                    binding.ivProfile.setImageDrawable(circularPhoto(bitmap))
                 }
             }
         }.start()
     }
 
+    private fun circularPhoto(bitmap: Bitmap) =
+        RoundedBitmapDrawableFactory.create(resources, bitmap).apply { isCircular = true }
+
+    /** Kartu kecil berisi foto, nama, dan email di bawah foto profil; ketuk di luarnya untuk menutup. */
     private fun showAccountPopup() {
         if (!Prefs.hasAccount(this)) return
-        val name = Prefs.accountName(this).ifBlank { Prefs.accountEmail(this) }
-        MaterialAlertDialogBuilder(this)
-            .setIcon(R.drawable.ic_profile)
-            .setTitle(name)
-            .setMessage(Prefs.accountEmail(this))
-            .setPositiveButton(android.R.string.ok, null)
-            .show()
+        accountPopup?.dismiss()
+        val content = PopupAccountBinding.inflate(layoutInflater)
+        content.popupName.text = Prefs.accountName(this).ifBlank { Prefs.accountEmail(this) }
+        content.popupEmail.text = Prefs.accountEmail(this)
+        val photo = profileBitmap
+        if (photo != null) content.popupPhoto.setImageDrawable(circularPhoto(photo))
+        else content.popupPhoto.setImageResource(R.drawable.ic_profile)
+        accountPopup = PopupWindow(
+            content.root,
+            ViewGroup.LayoutParams.WRAP_CONTENT,
+            ViewGroup.LayoutParams.WRAP_CONTENT,
+            true
+        ).apply {
+            isOutsideTouchable = true
+            setBackgroundDrawable(ColorDrawable(Color.TRANSPARENT))
+            setOnDismissListener { accountPopup = null }
+            showAsDropDown(binding.ivProfile)
+        }
     }
 
     private fun showLogoutPrompt() {
@@ -409,18 +461,18 @@ class MainActivity : BaseActivity() {
     private fun showOverflowMenu() {
         val popup = androidx.appcompat.widget.PopupMenu(this, binding.btnMore)
         popup.menu.add(Menu.NONE, MENU_ABOUT, 0, R.string.menu_about)
-            .setIcon(R.drawable.ic_star)
+            .setIcon(R.drawable.ic_info)
         if (Prefs.isDeveloper(this)) {
             popup.menu.add(Menu.NONE, MENU_DEV, 1, R.string.menu_dev).apply {
                 isCheckable = true
                 isChecked = Prefs.developerMode(this@MainActivity)
-                setIcon(R.drawable.ic_star)
+                setIcon(R.drawable.ic_code)
             }
             if (Prefs.developerMode(this)) {
                 popup.menu.add(Menu.NONE, MENU_DEMO, 2, R.string.menu_demo)
-                    .setIcon(R.drawable.ic_star)
+                    .setIcon(R.drawable.ic_celebration)
                 popup.menu.add(Menu.NONE, MENU_RESET, 3, R.string.menu_reset)
-                    .setIcon(R.drawable.ic_star)
+                    .setIcon(R.drawable.ic_restart)
             }
         }
         runCatching {
@@ -444,36 +496,25 @@ class MainActivity : BaseActivity() {
             } else {
                 val enabled = !Prefs.developerMode(this)
                 Prefs.setDeveloperMode(this, enabled)
+                finishedYear = if (enabled) 0 else Prefs.finishedYear(this)
                 developerDemo = false
-                celebrationStartedAt = null
-                celebrationDialog?.dismiss()
-                celebrationDialog = null
-                celebrationDialogShown = false
-                fireworks?.stop()
-                cancelCelebrationToasts()
+                resetCycle()
                 showToast(if (enabled) R.string.dev_enabled else R.string.dev_disabled)
                 if (enabled) startTicker() else beginClock()
             }
             true
         }
         MENU_DEMO -> {
+            resetCycle()
             developerDemo = true
             demoStartedAt = SystemClock.elapsedRealtime()
-            celebrationStartedAt = demoStartedAt
-            celebrationDialogShown = false
             uninstallLaunching = false
-            onNewYear(0L)
-            startTicker()
+            startTicker() // Tick pertama memulai perayaan.
             true
         }
         MENU_RESET -> {
             developerDemo = false
-            celebrationStartedAt = null
-            celebrationDialogShown = false
-            celebrationDialog?.dismiss()
-            celebrationDialog = null
-            fireworks?.stop()
-            cancelCelebrationToasts()
+            resetCycle()
             startTicker()
             true
         }
@@ -509,7 +550,8 @@ class MainActivity : BaseActivity() {
         if (Prefs.developerMode(this) || !NotificationHelper.hasPermission(this)) return
         val base = serverEpochMillis ?: return
         val serverNow = base + (SystemClock.elapsedRealtime() - serverSyncElapsedMillis)
-        ReminderScheduler.schedule(this, targetTime.toEpochMilli(), serverNow)
+        val year = NewYearClock.targetYear(Instant.ofEpochMilli(serverNow), finishedYear)
+        ReminderScheduler.schedule(this, year, serverNow)
     }
 
     private fun fetchServerTime(): Long? {
@@ -562,10 +604,21 @@ class MainActivity : BaseActivity() {
     private fun updateCountdown() {
         if (!::binding.isInitialized || isDestroyed) return
         val now = currentTime()
+        val year = NewYearClock.targetYear(now, finishedYear)
+        if (year != targetYear) {
+            // Tahun yang dituju berganti (tick pertama, 2 Januari, atau tombol "Oke").
+            val firstTick = targetYear == 0
+            targetYear = year
+            if (!firstTick) {
+                resetCycle()
+                scheduleReminderIfAllowed()
+            }
+            renderYearTexts(year)
+        }
         val remainingMillis = if (developerDemo) {
             -(SystemClock.elapsedRealtime() - demoStartedAt)
         } else {
-            targetTime.toEpochMilli() - now.toEpochMilli()
+            NewYearClock.startOf(targetYear).toEpochMilli() - now.toEpochMilli()
         }
         val afterMidnight = remainingMillis <= 0L
         // Umur perayaan = waktu sejak 00:00:00 (di mode demo: sejak demo dimulai).
@@ -576,9 +629,10 @@ class MainActivity : BaseActivity() {
         } else {
             ceil(remainingMillis / 1_000.0).toLong()
         }
-        val celebrating = afterMidnight && celebrationAge <= CELEBRATION_MILLIS
+        val celebrating = afterMidnight && celebrationAge < CELEBRATION_MILLIS
 
         val dateNow = now.atZone(ZoneId.systemDefault())
+        binding.tvClock.setTextIfChanged(clockFormatter.format(dateNow))
         binding.tvCurrentDate.setTextIfChanged(dateFormatter.format(dateNow))
         binding.tvFooter.setTextIfChanged(getString(R.string.footer_format, dateNow.year))
 
@@ -596,57 +650,110 @@ class MainActivity : BaseActivity() {
             if (celebrating) pulse(binding.tileSeconds, 1.12f)
         }
 
-        if (celebrating) {
-            if (celebrationStartedAt == null) {
-                celebrationStartedAt = SystemClock.elapsedRealtime() - celebrationAge
-                onNewYear(celebrationAge)
-            }
-            binding.tvGreeting.setTextIfChanged(getString(R.string.celebration_title))
-            binding.tvCountdownLabel.setTextIfChanged(getString(R.string.countdown_label_after))
-            binding.tvStatus.visibility = View.VISIBLE
-            binding.tvStatus.setTextIfChanged(celebrationLine(celebrationAge / 500L))
-            if (celebrationAge >= 20_000L && !celebrationDialogShown) showCelebrationEndDialog()
-        } else if (afterMidnight) {
-            binding.tvGreeting.setTextIfChanged(getString(R.string.celebration_title))
-            binding.tvCountdownLabel.setTextIfChanged(getString(R.string.countdown_label_after))
-            binding.tvStatus.visibility = View.GONE
-        } else {
-            binding.tvGreeting.setTextIfChanged(getString(R.string.greeting_default))
-            binding.tvCountdownLabel.setTextIfChanged(getString(R.string.countdown_label))
-            binding.tvStatus.visibility = View.GONE
+        if (celebrating && celebrationStartedAt == null) {
+            celebrationStartedAt = SystemClock.elapsedRealtime() - celebrationAge
+            onNewYear(celebrationAge)
         }
+        val greeting = if (afterMidnight) R.string.celebration_title else R.string.greeting_default
+        val label = if (afterMidnight) R.string.countdown_label_after else R.string.countdown_label
+        binding.tvGreeting.setTextIfChanged(getString(greeting, targetYear))
+        binding.tvCountdownLabel.setTextIfChanged(getString(label, targetYear))
+        binding.tvStatus.visibility = if (celebrating) View.VISIBLE else View.GONE
+        if (celebrating) binding.tvStatus.setTextIfChanged(celebrationLine(celebrationAge / 500L))
+        if (afterMidnight && !celebrating) finishCelebration()
 
         updateBackground(remainingMillis, celebrating, celebrationAge)
-        if (!developerDemo && remainingMillis in 1..120_000L && !Prefs.reminderSent(this)) {
-            if (NotificationHelper.hasPermission(this)) NotificationHelper.showReminder(this)
-            Prefs.markReminderSent(this)
+        if (!developerDemo && remainingMillis in 1..120_000L && reminderShownYear != targetYear) {
+            reminderShownYear = targetYear
+            if (!Prefs.reminderSent(this, targetYear)) {
+                if (NotificationHelper.hasPermission(this)) NotificationHelper.showReminder(this, targetYear)
+                if (!Prefs.developerMode(this)) Prefs.markReminderSent(this, targetYear)
+            }
         }
 
         // 23:58:58: volume media dinaikkan (bila lebih rendah) atau diturunkan (bila lebih tinggi) ke 75%.
-        if (!volumeAdjusted && remainingMillis <= 62_000L && remainingMillis > -VIDEO_WINDOW_AFTER_MILLIS) {
+        if (!volumeAdjusted && remainingMillis <= 62_000L && remainingMillis > -CELEBRATION_MILLIS) {
             volumeAdjusted = true
             setMediaVolumePercent(MEDIA_VOLUME_PERCENT)
         }
 
-        // Jendela video: mulai 61 detik sebelum tahun baru dan tetap berlaku sesudahnya,
-        // supaya video diputar lagi bila activity dibuat ulang saat perayaan berlangsung.
+        // 23:57:40: player mengunduh video mulai detik ke-10 tanpa bersuara.
+        if (!videoPreloadRequested && remainingMillis in 61_001L..PRELOAD_BEFORE_MILLIS) {
+            videoPreloadRequested = true
+            preloadVideo()
+        }
+
+        // 23:58:59: putar. Video berhenti sendiri di 00:00:30, bersama efek dan popup hapus.
         if (!videoPlaybackRequested &&
-            remainingMillis <= 61_000L && remainingMillis > -VIDEO_WINDOW_AFTER_MILLIS
+            remainingMillis <= 61_000L && remainingMillis > -CELEBRATION_MILLIS
         ) {
             videoPlaybackRequested = true
+            videoStopped = false
             setMediaVolumePercent(MEDIA_VOLUME_PERCENT)
             playVideo()
             handler.removeCallbacks(videoWatchdog)
             handler.postDelayed(videoWatchdog, 3_000L)
+            handler.removeCallbacks(videoAutoStop)
+            handler.postDelayed(videoAutoStop, remainingMillis + CELEBRATION_MILLIS)
         }
 
         // Tick berikutnya jatuh tepat di pergantian detik; rapat di 3 detik terakhir dan saat perayaan.
-        nextTickDelayMs = when {
+        val countdownDelay = when {
             celebrating -> 100L
             !afterMidnight && remainingMillis <= 3_000L -> 50L
             afterMidnight -> 1_000L - (celebrationAge % 1_000L) + 5L
             else -> (remainingMillis % 1_000L).let { if (it == 0L) 1_000L else it } + 5L
         }
+        // Jam di atas hitung mundur juga berganti tepat pada detiknya.
+        nextTickDelayMs = minOf(countdownDelay, 1_000L - now.toEpochMilli() % 1_000L + 5L)
+    }
+
+    private fun renderYearTexts(year: Int) {
+        binding.tvGreeting.text = getString(R.string.greeting_default, year)
+        binding.tvCountdownLabel.text = getString(R.string.countdown_label, year)
+        binding.tvVideoCaption.text = getString(R.string.video_caption, year - 1)
+    }
+
+    /** Detik ke-30 dan seterusnya: video berhenti, lalu popup hapus muncul. */
+    private fun finishCelebration() {
+        stopVideo()
+        // Popup juga muncul lagi bila app ditutup paksa setelah perayaan tanpa sempat memilih.
+        val witnessed = celebrationStartedAt != null ||
+            (!developerDemo && Prefs.celebratedYear(this) == targetYear)
+        if (witnessed) showCelebrationEndDialog()
+    }
+
+    /** Kembalikan semua status satu siklus tahun baru: efek, dialog, video, dan volume. */
+    private fun resetCycle() {
+        stopCelebrationEffects()
+        celebrationDialog?.dismiss()
+        celebrationDialog = null
+        stayDialog?.dismiss()
+        stayDialog = null
+        stopVideo()
+        handler.removeCallbacks(videoAutoStop)
+        videoPlaybackRequested = false
+        videoPreloadRequested = false
+        videoStopped = false
+        volumeAdjusted = false
+        celebrationStartedAt = null
+        celebrationDialogShown = false
+        pendingUninstall = false
+        reminderShownYear = 0
+    }
+
+    /** Tombol "Oke" pada "Kamu yakin?": app tetap terpasang dan menghitung mundur tahun depan. */
+    private fun startNextYear() {
+        val now = currentTime()
+        val year = NewYearClock.targetYear(now, finishedYear)
+        if (developerDemo) {
+            developerDemo = false
+            resetCycle()
+        } else if (!now.isBefore(NewYearClock.startOf(year))) {
+            finishedYear = year
+            if (!Prefs.developerMode(this)) Prefs.setFinishedYear(this, year)
+        }
+        startTicker()
     }
 
     private fun celebrationLine(second: Long): String = when ((second / 3L) % 4L) {
@@ -659,8 +766,9 @@ class MainActivity : BaseActivity() {
     private fun updateBackground(remainingMillis: Long, celebrating: Boolean, celebrationAge: Long) {
         val colors = when {
             celebrating -> {
-                // Gradien berputar warna: satu putaran penuh tiap 6 detik.
-                val phase = celebrationAge / 1_000f * 60f
+                // Gradien berputar warna: satu putaran tiap 6 detik, lebih cepat saat mode disko.
+                val degreesPerSecond = if (disco?.isActive == true) 150f else 60f
+                val phase = celebrationAge / 1_000f * degreesPerSecond
                 intArrayOf(
                     hsv(phase, 0.85f, 0.38f),
                     hsv(phase + 70f, 0.8f, 0.62f),
@@ -711,28 +819,25 @@ class MainActivity : BaseActivity() {
     }
 
     private fun onNewYear(ageMillis: Long) {
-        fireworks?.start()
-        sendCelebrationMessages(ageMillis)
+        stopCelebrationEffects()
+        if (!developerDemo && !Prefs.developerMode(this)) Prefs.setCelebratedYear(this, targetYear)
+        fireworks?.start(ageMillis)
+        celebrationFx?.start(ageMillis, targetYear)
         celebrationBurst()
-        scheduleCelebrationToasts(ageMillis)
-        Snackbar.make(binding.rootLayout, celebrationLine(0), Snackbar.LENGTH_LONG)
-            .setAction("🎆") { showToast("Sugeng warsa enggal!") }
-            .show()
+        torch.blink(TORCH_MILLIS - ageMillis)
+        vibrateCelebration(ageMillis)
+        scheduleCelebrationScript(ageMillis)
     }
 
-    private val celebrationToasts = listOf(
-        "🎆 SELAMAT TAHUN BARU 2027!",
-        "🥳 Yeayy, 2027 resmi dimulai!",
+    private fun greetingToasts(year: Int) = listOf(
+        "🎆 SELAMAT TAHUN BARU $year!",
+        "🥳 Yeayy, $year resmi dimulai!",
         "🎉 Semoga tahun ini lebih baik dari kemarin",
         "✨ Bismillah, semoga lancar semuanya",
-        "🔥 Gas terus di 2027!",
-        "🎊 Happy New Year!",
-        "🚀 Tahun baru, semangat baru!",
-        "💫 Sugeng warsa enggal!",
-        "🎇 Rayakan sepuasnya!"
+        "💫 Sugeng warsa enggal!"
     )
 
-    /** Kilatan putih, guncangan layar, dan getaran tepat saat tahun berganti. */
+    /** Kilatan putih dan guncangan layar tepat saat tahun berganti. */
     private fun celebrationBurst() {
         binding.flashOverlay.apply {
             animate().cancel()
@@ -747,91 +852,164 @@ class MainActivity : BaseActivity() {
         ).setDuration(700L).start()
         listOf(binding.tileDays, binding.tileHours, binding.tileMinutes, binding.tileSeconds)
             .forEach { pulse(it, 1.2f) }
-        vibrateCelebration()
     }
 
-    private fun vibrateCelebration() {
-        val vibrator = getSystemService(Vibrator::class.java) ?: return
-        if (!vibrator.hasVibrator()) return
-        runCatching {
-            vibrator.vibrate(VibrationEffect.createWaveform(longArrayOf(0, 160, 90, 160, 90, 160, 120, 600), -1))
+    /** Getaran panjang berulang dengan jeda singkat, sampai detik ke-8. */
+    private fun vibrateCelebration(ageMillis: Long) {
+        val left = VIBRATE_MILLIS - ageMillis
+        val device = vibrator ?: return
+        if (left <= 0L || !device.hasVibrator()) return
+        // Pola gelombang bergantian diam/getar, diawali jeda nol.
+        val timings = mutableListOf(0L)
+        var total = 0L
+        var vibrating = true
+        while (total < left) {
+            val step = minOf(if (vibrating) VIBRATE_ON_MILLIS else VIBRATE_OFF_MILLIS, left - total)
+            timings += step
+            total += step
+            vibrating = !vibrating
         }
+        runCatching { device.vibrate(VibrationEffect.createWaveform(timings.toLongArray(), -1)) }
     }
 
-    private val celebrationToastJobs = mutableListOf<Runnable>()
+    private val celebrationJobs = mutableListOf<Runnable>()
 
-    private fun scheduleCelebrationToasts(ageMillis: Long) {
-        cancelCelebrationToasts()
-        celebrationToasts.forEachIndexed { index, message ->
-            val delay = index * 2_300L - ageMillis
-            if (delay < 0L) return@forEachIndexed
-            val job = Runnable {
-                if (!isFinishing && !isDestroyed) {
-                    celebrationToast?.cancel()
-                    celebrationToast = Toast.makeText(this, message, Toast.LENGTH_SHORT).also { it.show() }
-                }
-            }
-            celebrationToastJobs += job
-            handler.postDelayed(job, delay)
+    /** Jalankan [action] pada [atMillis] setelah 00:00:00; yang sudah lewat lebih dari 1 detik dilewati. */
+    private fun schedule(atMillis: Long, ageMillis: Long, action: () -> Unit) {
+        val delay = atMillis - ageMillis
+        if (delay < -1_000L) return
+        val job = Runnable { if (!isFinishing && !isDestroyed) action() }
+        celebrationJobs += job
+        handler.postDelayed(job, delay.coerceAtLeast(0L))
+    }
+
+    private fun scheduleCelebrationScript(ageMillis: Long) {
+        disco?.start()
+        // Ucapan lewat toast, tersebar sepanjang perayaan.
+        greetingToasts(targetYear).zip(GREETING_TOAST_TIMES).forEach { (message, at) ->
+            schedule(at, ageMillis) { showCelebrationToast(message) }
         }
+        // "Cloudflare Error 520" pura-pura: 8 snackbar dibagi rata sampai detik ke-30.
+        val slot = CELEBRATION_MILLIS / CLOUDFLARE_ERRORS
+        repeat(CLOUDFLARE_ERRORS) { index ->
+            schedule(index * slot, ageMillis) { showFakeCloudflareError(index + 1, (slot - 250L).toInt()) }
+        }
+        sendCelebrationMessages(ageMillis)
+        schedule(CELEBRATION_MILLIS, ageMillis) { stopCelebrationEffects() }
     }
 
-    private fun cancelCelebrationToasts() {
-        celebrationToastJobs.forEach(handler::removeCallbacks)
-        celebrationToastJobs.clear()
+    private fun showCelebrationToast(message: String) {
+        // Toast muncul di atas aplikasi lain, jadi hanya ditampilkan saat app ada di layar.
+        if (!lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)) return
         celebrationToast?.cancel()
+        celebrationToast = Toast.makeText(this, message, Toast.LENGTH_SHORT).also { it.show() }
+    }
+
+    /** Snackbar "error" bohongan; tombol "Coba lagi" membuka rahasianya, juga lewat snackbar. */
+    private fun showFakeCloudflareError(attempt: Int, durationMillis: Int) {
+        val root = binding.rootLayout
+        val onError = MaterialColors.getColor(root, com.google.android.material.R.attr.colorOnErrorContainer)
+        val message = getString(R.string.cloudflare_error, attempt, CLOUDFLARE_ERRORS)
+        cloudflareSnackbar = Snackbar.make(root, message, Snackbar.LENGTH_INDEFINITE)
+            .setDuration(durationMillis)
+            .setBackgroundTint(MaterialColors.getColor(root, com.google.android.material.R.attr.colorErrorContainer))
+            .setTextColor(onError)
+            .setActionTextColor(onError)
+            .setAction(R.string.cloudflare_retry) {
+                Snackbar.make(root, R.string.cloudflare_joke, Snackbar.LENGTH_SHORT).show()
+            }
+            .also { it.show() }
+    }
+
+    /** Hentikan semua efek dan aksi terjadwal, lalu kembalikan tampilan semula. */
+    private fun stopCelebrationEffects() {
+        celebrationJobs.forEach(handler::removeCallbacks)
+        celebrationJobs.clear()
+        celebrationToast?.cancel()
+        cloudflareSnackbar?.dismiss()
+        cloudflareSnackbar = null
+        disco?.stop()
+        celebrationFx?.stop()
+        fireworks?.stop()
+        torch.stop()
+        vibrator?.cancel()
     }
 
     private fun sendCelebrationMessages(ageMillis: Long) {
         if (!NotificationHelper.hasPermission(this)) return
         val name = Prefs.accountName(this).ifBlank { Prefs.accountEmail(this).substringBefore('@') }
+        val year = targetYear
+        val interval = CELEBRATION_MILLIS / NotificationHelper.celebrationNotices.size
         NotificationHelper.celebrationNotices.indices.forEach { index ->
-            val delay = index * 2_000L - ageMillis
-            if (delay >= 0L) handler.postDelayed({
-                if (!isFinishing && !isDestroyed && NotificationHelper.hasPermission(this)) {
-                    NotificationHelper.showCelebration(this, index, name)
+            schedule(index * interval, ageMillis) {
+                if (NotificationHelper.hasPermission(this)) {
+                    NotificationHelper.showCelebration(this, index, name, year)
                 }
-            }, delay)
+            }
         }
     }
 
     private fun showCelebrationEndDialog() {
         if (celebrationDialogShown || isFinishing || isDestroyed) return
         celebrationDialogShown = true
+        var answered = false
         val dialog = MaterialAlertDialogBuilder(this)
             .setIcon(R.drawable.ic_star)
             .setTitle(R.string.celebration_done_title)
             .setMessage(getString(R.string.celebration_done_message, 5))
             .setPositiveButton(getString(R.string.close_now, 5), null)
+            .setNegativeButton(R.string.cancel_uninstall) { _, _ ->
+                answered = true
+                showStayDialog()
+            }
             .create()
-        // Dialog tidak bisa ditutup: ketuk di luar dan tombol Kembali diabaikan. Penghapusan
-        // diminta saat tombol "Hapus(X)" diketuk, atau otomatis saat hitung mundur 5 detik habis.
+        // Dialog tidak bisa ditutup dari luar: ketuk di luar dan tombol Kembali diabaikan.
+        // "Batalkan" menanyakan "Kamu yakin?"; "Hapus(X)" atau habisnya hitung mundur 5 detik
+        // meminta penghapusan.
         dialog.setCancelable(false)
         dialog.setCanceledOnTouchOutside(false)
         dialog.setOnDismissListener { if (celebrationDialog === dialog) celebrationDialog = null }
         dialog.setOnShowListener {
             val button = dialog.getButton(androidx.appcompat.app.AlertDialog.BUTTON_POSITIVE)
-            button.setOnClickListener {
-                button.isEnabled = false
+            fun delete() {
+                if (answered) return
+                answered = true
                 dialog.dismiss()
                 requestSelfUninstall()
             }
+            button.setOnClickListener { delete() }
             val closeAt = SystemClock.elapsedRealtime() + 5_000L
             val countdown = object : Runnable {
                 override fun run() {
-                    if (!dialog.isShowing || isDestroyed) return
+                    if (answered || !dialog.isShowing || isDestroyed) return
                     val secondsLeft = ((closeAt - SystemClock.elapsedRealtime()).coerceAtLeast(0L) + 999L) / 1_000L
                     button.text = getString(R.string.close_now, secondsLeft)
                     dialog.setMessage(getString(R.string.celebration_done_message, secondsLeft))
-                    if (secondsLeft == 0L) {
-                        dialog.dismiss()
-                        requestSelfUninstall()
-                    } else handler.postDelayed(this, 250L)
+                    if (secondsLeft == 0L) delete() else handler.postDelayed(this, 250L)
                 }
             }
             handler.post(countdown)
         }
         celebrationDialog = dialog
+        dialog.show()
+    }
+
+    /** Muncul bila pengguna menolak menghapus app, lewat "Batalkan" atau di layar konfirmasi Android. */
+    private fun showStayDialog() {
+        if (isFinishing || isDestroyed || stayDialog?.isShowing == true) return
+        celebrationDialogShown = true
+        celebrationDialog?.dismiss()
+        val dialog = MaterialAlertDialogBuilder(this)
+            .setIcon(R.drawable.ic_help)
+            .setTitle(R.string.stay_title)
+            .setMessage(R.string.stay_message)
+            .setPositiveButton(R.string.stay_confirm) { _, _ -> startNextYear() }
+            .setNegativeButton(R.string.stay_delete) { _, _ -> requestSelfUninstall() }
+            .create()
+        dialog.setCancelable(false)
+        dialog.setCanceledOnTouchOutside(false)
+        dialog.setOnDismissListener { if (stayDialog === dialog) stayDialog = null }
+        stayDialog = dialog
         dialog.show()
     }
 
@@ -845,12 +1023,18 @@ class MainActivity : BaseActivity() {
 
     private fun requestSelfUninstall() {
         if (uninstallLaunching || isFinishing || isDestroyed) return
+        // Layar konfirmasi tidak boleh dibuka dari latar belakang; tunggu sampai app tampil lagi.
+        if (!lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)) {
+            pendingUninstall = true
+            return
+        }
+        pendingUninstall = false
         uninstallLaunching = true
         val target = Uri.parse("package:$packageName")
         // Coba ACTION_UNINSTALL_PACKAGE dulu; sebagian ROM hanya menangani ACTION_DELETE.
         val launched = listOf(Intent.ACTION_UNINSTALL_PACKAGE, Intent.ACTION_DELETE).any { action ->
             runCatching {
-                startActivity(Intent(action, target).apply { putExtra(Intent.EXTRA_RETURN_RESULT, true) })
+                uninstallLauncher.launch(Intent(action, target).putExtra(Intent.EXTRA_RETURN_RESULT, true))
             }.isSuccess
         }
         if (!launched) {
@@ -882,9 +1066,11 @@ class MainActivity : BaseActivity() {
             #fallback{display:none;align-items:center;justify-content:center;height:100%;padding:16px;box-sizing:border-box;text-align:center;font:600 15px sans-serif}
             #fallback a{color:#bfb2ff}</style></head>
             <body><div id="player"></div><div id="fallback"><a href="https://youtu.be/$videoId">${getString(R.string.video_open_youtube)}</a></div><script>
-            var player;
-            function onYouTubeIframeAPIReady(){player=new YT.Player('player',{width:'100%',height:'100%',videoId:'$videoId',playerVars:{autoplay:0,controls:1,playsinline:1,rel:0},events:{onReady:function(){window.newYearPlayerReady=true;},onError:function(e){if(e.data==2||e.data==100||e.data==101||e.data==150){document.getElementById('player').style.display='none';document.getElementById('fallback').style.display='flex';}}}});}
-            function playNewYearVideo(){if(player&&window.newYearPlayerReady){player.playVideo();return true;}return false;}
+            var player,preloading=false,START=$VIDEO_START_SECONDS;
+            function onYouTubeIframeAPIReady(){player=new YT.Player('player',{width:'100%',height:'100%',videoId:'$videoId',playerVars:{autoplay:0,controls:1,playsinline:1,rel:0,start:START},events:{onReady:function(){window.newYearPlayerReady=true;},onStateChange:function(e){if(preloading&&e.data==1){preloading=false;player.pauseVideo();player.seekTo(START,true);player.unMute();}},onError:function(e){if(e.data==2||e.data==100||e.data==101||e.data==150){document.getElementById('player').style.display='none';document.getElementById('fallback').style.display='flex';}}}});}
+            function preloadNewYearVideo(){if(!player||!window.newYearPlayerReady)return false;var s=player.getPlayerState();if(s!=1&&s!=3){preloading=true;player.mute();player.loadVideoById({videoId:'$videoId',startSeconds:START});}return true;}
+            function playNewYearVideo(){if(!player||!window.newYearPlayerReady)return false;preloading=false;player.unMute();if(player.getPlayerState()!=1)player.seekTo(START,true);player.playVideo();return true;}
+            function stopNewYearVideo(){preloading=false;if(player&&window.newYearPlayerReady)player.pauseVideo();return true;}
             function newYearPlayerState(){return(player&&window.newYearPlayerReady)?player.getPlayerState():-99;}
             </script><script src="https://www.youtube.com/iframe_api"></script></body></html>
         """.trimIndent()
@@ -898,9 +1084,28 @@ class MainActivity : BaseActivity() {
         return candidate.takeIf { Regex("[A-Za-z0-9_-]{6,20}").matches(it) }.orEmpty()
     }
 
-    private fun playVideo() {
-        binding.videoView.evaluateJavascript("playNewYearVideo()") { result ->
+    /** Unduh video dari detik ke-10 lebih dulu supaya pukul 23:58:59 langsung main. */
+    private fun preloadVideo() {
+        binding.videoView.evaluateJavascript("preloadNewYearVideo()") { result ->
             if (result != "true" && !isDestroyed) {
+                handler.postDelayed({
+                    if (!isDestroyed && videoPreloadRequested && !videoPlaybackRequested) preloadVideo()
+                }, 1_000L)
+            }
+        }
+    }
+
+    private fun stopVideo() {
+        if (videoStopped || !videoPlaybackRequested) return
+        videoStopped = true
+        handler.removeCallbacks(videoWatchdog)
+        binding.videoView.evaluateJavascript("stopNewYearVideo()", null)
+    }
+
+    private fun playVideo() {
+        if (videoStopped) return
+        binding.videoView.evaluateJavascript("playNewYearVideo()") { result ->
+            if (result != "true" && !isDestroyed && videoPlaybackRequested) {
                 handler.postDelayed({ if (!isDestroyed) playVideo() }, 1_000L)
             }
         }
@@ -925,21 +1130,8 @@ class MainActivity : BaseActivity() {
     }
 
     private fun flashForMoment() {
-        val manager = getSystemService(CameraManager::class.java)
-        val cameraId = runCatching {
-            manager.cameraIdList.firstOrNull { id ->
-                manager.getCameraCharacteristics(id).get(CameraCharacteristics.FLASH_INFO_AVAILABLE) == true
-            }
-        }.getOrNull()
-        if (cameraId == null) {
-            showToast(R.string.flash_unavailable)
-            return
-        }
-        runCatching { manager.setTorchMode(cameraId, true) }
-            .onSuccess {
-                handler.postDelayed({ runCatching { manager.setTorchMode(cameraId, false) } }, 3_000L)
-            }
-            .onFailure { showToast(R.string.flash_unavailable) }
+        if (torch.set(true)) handler.postDelayed({ torch.set(false) }, 3_000L)
+        else showToast(R.string.flash_unavailable)
     }
 
     companion object {
@@ -949,8 +1141,14 @@ class MainActivity : BaseActivity() {
         private const val MENU_DEV = 101
         private const val MENU_DEMO = 102
         private const val MENU_RESET = 103
-        private const val CELEBRATION_MILLIS = 25_000L
-        private const val VIDEO_WINDOW_AFTER_MILLIS = 600_000L
+        private const val VIDEO_START_SECONDS = 10
+        private const val PRELOAD_BEFORE_MILLIS = 140_000L
         private const val MEDIA_VOLUME_PERCENT = 75
+        private const val TORCH_MILLIS = 7_000L
+        private const val VIBRATE_MILLIS = 8_000L
+        private const val VIBRATE_ON_MILLIS = 700L
+        private const val VIBRATE_OFF_MILLIS = 100L
+        private const val CLOUDFLARE_ERRORS = 8
+        private val GREETING_TOAST_TIMES = listOf(400L, 7_000L, 14_000L, 21_000L, 27_500L)
     }
 }

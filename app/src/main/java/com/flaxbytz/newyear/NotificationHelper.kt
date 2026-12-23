@@ -18,6 +18,7 @@ object NotificationHelper {
     const val REMINDER_ID = 1001
     const val FIRST_CELEBRATION_ID = 2000
     const val EXTRA_INDEX = "notice_index"
+    const val EXTRA_YEAR = "notice_year"
     const val EXTRA_NAME = "notice_name"
     const val EXTRA_ACTION = "notice_action"
     const val EXTRA_BODY = "notice_body"
@@ -45,8 +46,9 @@ object NotificationHelper {
                 Manifest.permission.POST_NOTIFICATIONS
             ) == PackageManager.PERMISSION_GRANTED
 
-    fun showReminder(context: Context) {
+    fun showReminder(context: Context, year: Int) {
         if (!hasPermission(context)) return
+        val text = context.getString(R.string.reminder_text, year)
         val openApp = PendingIntent.getActivity(
             context,
             REMINDER_ID,
@@ -57,8 +59,8 @@ object NotificationHelper {
         val notification = NotificationCompat.Builder(context, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_stat_newyear)
             .setContentTitle(context.getString(R.string.reminder_title))
-            .setContentText(context.getString(R.string.reminder_text))
-            .setStyle(NotificationCompat.BigTextStyle().bigText(context.getString(R.string.reminder_text)))
+            .setContentText(text)
+            .setStyle(NotificationCompat.BigTextStyle().bigText(text))
             .setContentIntent(openApp)
             .setAutoCancel(true)
             .setPriority(NotificationCompat.PRIORITY_HIGH)
@@ -72,11 +74,12 @@ object NotificationHelper {
         context: Context,
         index: Int,
         name: String,
+        year: Int,
         bodyOverride: String = "",
         hiddenActions: Set<String> = emptySet()
     ) {
         if (!hasPermission(context)) return
-        val notice = notice(index, name)
+        val notice = notice(index, name, year)
         val id = FIRST_CELEBRATION_ID + index
         val body = bodyOverride.ifBlank { notice.body }
         val openApp = PendingIntent.getActivity(
@@ -99,15 +102,15 @@ object NotificationHelper {
             builder.addAction(
                 0,
                 action.title,
-                actionPendingIntent(context, id, index, name, action, bodyOverride, hiddenActions, actionIndex)
+                actionPendingIntent(context, id, index, name, year, action, bodyOverride, hiddenActions, actionIndex)
             )
         }
         notify(context, id, builder.build())
     }
 
-    fun notice(index: Int, name: String): Notice = when (index) {
-        0 -> Notice("NewYear", "SELAMAT TAHUN BARU 2027 🎆🎆\nSemoga menjadi lebih baik… aamiin")
-        1 -> Notice("Google", "$name, Selamat Tahun Baru 2027 🎊\nYa ya ya…")
+    fun notice(index: Int, name: String, year: Int): Notice = when (index) {
+        0 -> Notice("NewYear", "SELAMAT TAHUN BARU $year 🎆🎆\nSemoga menjadi lebih baik… aamiin")
+        1 -> Notice("Google", "$name, Selamat Tahun Baru $year 🎊\nYa ya ya…")
         2 -> Notice(
             "Microsoft",
             "Halo $name",
@@ -123,13 +126,13 @@ object NotificationHelper {
             "LIVE Baru! Tahun baru guys… 🥳",
             listOf(ActionSpec("tt_interested", "Tertarik"), ActionSpec("tt_not_interested", "Tidak tertarik"))
         )
-        5 -> Notice("Instagram", "2025, 2026 memposting 720 reels\nLihat reels masa lalu!")
+        5 -> Notice("Instagram", "${year - 2}, ${year - 1} memposting 720 reels\nLihat reels masa lalu!")
         6 -> Notice(
             "Facebook",
-            "2027 meminta pertemanan Anda untuk tahun ini",
+            "$year meminta pertemanan Anda untuk tahun ini",
             listOf(ActionSpec("fb_accept", "Terima"), ActionSpec("fb_reject", "Tolak"))
         )
-        7 -> Notice("X", "Tahun baru ngapain guys? 2027 jadi terbaik atau malah bobrok???")
+        7 -> Notice("X", "Tahun baru ngapain guys? $year jadi terbaik atau malah bobrok???")
         8 -> Notice("Threads", "Ga nyangka tahun baru aja. Moga Wowo tambah sukses 😊😊…")
         9 -> Notice(
             "Android",
@@ -144,6 +147,7 @@ object NotificationHelper {
         notificationId: Int,
         index: Int,
         name: String,
+        year: Int,
         action: ActionSpec,
         bodyOverride: String,
         hiddenActions: Set<String>,
@@ -152,6 +156,7 @@ object NotificationHelper {
         val intent = Intent(context, NotificationActionReceiver::class.java)
             .putExtra(EXTRA_INDEX, index)
             .putExtra(EXTRA_NAME, name)
+            .putExtra(EXTRA_YEAR, year)
             .putExtra(EXTRA_ACTION, action.key)
             .putExtra(EXTRA_BODY, bodyOverride)
             .putStringArrayListExtra(EXTRA_HIDDEN_ACTIONS, ArrayList(hiddenActions))

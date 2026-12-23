@@ -1,6 +1,6 @@
 # NewYear
 
-Aplikasi Android penghitung waktu menuju 1 Januari 2027, dengan tema Material You, login Google, video TheFatRat - Xenogenesis, dan animasi pergantian tahun.
+Aplikasi Android penghitung waktu menuju tahun baru, berulang setiap akhir tahun, dengan tema Material You, login Google, video TheFatRat - Xenogenesis, dan animasi pergantian tahun.
 
 ## Fitur
 
@@ -8,14 +8,14 @@ Aplikasi Android penghitung waktu menuju 1 Januari 2027, dengan tema Material Yo
 - Tema gelap dengan Dynamic Colors Android 12+; warna emas menjadi fallback.
 - Login melalui Credential Manager Android. Nama, email, dan URL foto profil disimpan di perangkat. ID token Google tidak disimpan atau dikirim ke server.
 - Pengingat dua menit sebelum tahun baru. Alarm tepat waktu memakai izin khusus **Alarms & reminders** pada Android 12+; jika dilewati, pengingat hanya muncul saat aplikasi terbuka.
-- Sebelas notifikasi ucapan dengan jeda dua detik, tombol aksi, teks multibahasa, dan efek kembang api.
-- Video YouTube tertanam; pemutaran otomatis dicoba pada 23:58:59 tanggal 31 Desember 2026. YouTube atau Android dapat membatasi autoplay pada perangkat tertentu.
-- Menu **Tentang** dan **Fitur Dev**. Fitur Dev hanya tampil untuk email pemilik yang dikonfigurasi, memakai waktu perangkat, dan menyediakan demo/reset perayaan.
-- Setelah perayaan 20 detik, aplikasi menampilkan dialog. Lima detik kemudian Android membuka konfirmasi untuk menghapus NewYear. Penghapusan tetap perlu dikonfirmasi di Android; jika dibatalkan, aplikasi tetap terpasang.
+- Perayaan tepat 30 detik: sebelas notifikasi ucapan bertombol aksi, kembang api dan efek lain, senter berkedip 7 detik, dan getaran 8 detik.
+- Video YouTube tertanam: disiapkan pukul 23:57:40 mulai detik ke-10, diputar otomatis pukul 23:58:59 tanggal 31 Desember, dan berhenti pukul 00:00:30. YouTube atau Android dapat membatasi autoplay pada perangkat tertentu.
+- Menu **Tentang** dan **Fitur Developer**. Fitur Developer hanya tampil untuk email pemilik yang dikonfigurasi, memakai waktu perangkat, dan menyediakan demo/reset perayaan.
+- Setelah perayaan 30 detik, aplikasi menampilkan dialog dengan tombol **Batalkan** dan **Hapus(X)**. Jika dibiarkan lima detik, Android membuka konfirmasi untuk menghapus NewYear. Penolakan memunculkan pertanyaan **Kamu yakin?**: **Oke** memulai hitung mundur tahun depan, **Hapus** meminta konfirmasi lagi.
 
 Notifikasi selalu berasal dari aplikasi **NewYear**. Nama layanan pada isi notifikasi digunakan sebagai ucapan/parodi; aplikasi tidak mengirim notifikasi yang menyamar sebagai aplikasi lain. Izin kamera hanya diminta bila tombol lampu kilat dipilih. Aplikasi tidak meminta izin overlay atau mematikan optimisasi baterai.
 
-## Konfigurasi Google Login dan Fitur Dev
+## Konfigurasi Google Login dan Fitur Developer
 
 Sebelum login dapat digunakan, edit `app/src/main/res/values/strings.xml`:
 

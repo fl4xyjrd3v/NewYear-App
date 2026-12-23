@@ -8,7 +8,9 @@ object Prefs {
     private const val KEY_ACCOUNT_NAME = "google_account_name"
     private const val KEY_ACCOUNT_PHOTO = "google_account_photo"
     private const val KEY_DEV_MODE = "developer_mode"
-    private const val KEY_REMINDER_SENT = "new_year_reminder_sent"
+    private const val KEY_REMINDER_YEAR = "new_year_reminder_year"
+    private const val KEY_CELEBRATED_YEAR = "new_year_celebrated_year"
+    private const val KEY_FINISHED_YEAR = "new_year_finished_year"
 
     private fun preferences(context: Context) =
         PreferenceManager.getDefaultSharedPreferences(context)
@@ -55,10 +57,25 @@ object Prefs {
         preferences(context).edit().putBoolean(KEY_DEV_MODE, enabled).apply()
     }
 
-    fun reminderSent(context: Context): Boolean =
-        preferences(context).getBoolean(KEY_REMINDER_SENT, false)
+    // Semua penanda disimpan per tahun supaya berlaku lagi pada akhir tahun berikutnya.
+    fun reminderSent(context: Context, year: Int): Boolean =
+        preferences(context).getInt(KEY_REMINDER_YEAR, 0) == year
 
-    fun markReminderSent(context: Context) {
-        preferences(context).edit().putBoolean(KEY_REMINDER_SENT, true).apply()
+    fun markReminderSent(context: Context, year: Int) {
+        preferences(context).edit().putInt(KEY_REMINDER_YEAR, year).apply()
+    }
+
+    /** Tahun yang perayaannya sudah tampil di perangkat ini. */
+    fun celebratedYear(context: Context): Int = preferences(context).getInt(KEY_CELEBRATED_YEAR, 0)
+
+    fun setCelebratedYear(context: Context, year: Int) {
+        preferences(context).edit().putInt(KEY_CELEBRATED_YEAR, year).apply()
+    }
+
+    /** Tahun yang sudah ditutup pengguna dengan tombol "Oke"; hitung mundur pindah ke tahun depan. */
+    fun finishedYear(context: Context): Int = preferences(context).getInt(KEY_FINISHED_YEAR, 0)
+
+    fun setFinishedYear(context: Context, year: Int) {
+        preferences(context).edit().putInt(KEY_FINISHED_YEAR, year).apply()
     }
 }

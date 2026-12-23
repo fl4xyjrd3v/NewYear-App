@@ -14,8 +14,9 @@ import kotlin.random.Random
 
 /**
  * Kembang api untuk momen pergantian tahun: salvo pembuka, roket yang naik lalu
- * meledak jadi percikan, dan hujan konfeti. Makin lama makin ramai, lalu ditutup
- * dengan finale. Semua objek dipakai ulang (pool) supaya tidak membebani GC.
+ * meledak jadi percikan, dan hujan konfeti. Makin lama makin ramai, ditutup dengan
+ * finale, dan berhenti tepat 30 detik setelah 00:00:00. Semua objek dipakai ulang
+ * (pool) supaya tidak membebani GC.
  */
 class FireworksView(context: Context) : View(context) {
 
@@ -82,14 +83,16 @@ class FireworksView(context: Context) : View(context) {
     private var confettiDebt = 0f
     private var salvoFired = false
 
-    fun start() {
+    /** [ageMillis] adalah waktu yang sudah lewat sejak 00:00:00. */
+    fun start(ageMillis: Long) {
         clearAll()
         running = true
         salvoFired = false
         rocketTimer = 0f
         confettiDebt = 0f
-        startedAt = SystemClock.uptimeMillis()
-        lastFrameAt = startedAt
+        val now = SystemClock.uptimeMillis()
+        startedAt = now - ageMillis
+        lastFrameAt = now
         visibility = VISIBLE
         postInvalidateOnAnimation()
     }
@@ -114,21 +117,25 @@ class FireworksView(context: Context) : View(context) {
         lastFrameAt = now
         val t = (now - startedAt) / 1_000f
 
+        if (t >= CELEBRATION_SECONDS) {
+            stop()
+            return
+        }
+        val alpha = celebrationAlpha(t)
+        val layer = if (alpha < 255) {
+            canvas.saveLayerAlpha(0f, 0f, width.toFloat(), height.toFloat(), alpha)
+        } else {
+            canvas.save()
+        }
         spawn(t, dt)
         drawConfetti(canvas, dt)
         drawRockets(canvas, dt)
         drawSparks(canvas, dt)
-
-        if (t > DURATION_SECONDS && nothingAlive()) {
-            stop()
-            return
-        }
+        canvas.restoreToCount(layer)
         postInvalidateOnAnimation()
     }
 
     private fun spawn(t: Float, dt: Float) {
-        if (t > DURATION_SECONDS) return
-
         if (!salvoFired) {
             salvoFired = true
             SALVO.forEachIndexed { index, (fx, fy) ->
@@ -136,7 +143,7 @@ class FireworksView(context: Context) : View(context) {
             }
         }
 
-        val finale = t > DURATION_SECONDS - FINALE_SECONDS
+        val finale = t > CELEBRATION_SECONDS - FINALE_SECONDS
         val rocketRate = if (finale) 9f else lerp(1.6f, 4.8f, min(t / 12f, 1f))
         rocketTimer -= dt
         while (rocketTimer <= 0f) {
@@ -344,9 +351,6 @@ class FireworksView(context: Context) : View(context) {
         confetti.forEach { it.alive = false }
     }
 
-    private fun nothingAlive(): Boolean =
-        sparks.none { it.alive } && rockets.none { it.alive } && confetti.none { it.alive }
-
     private fun withAlpha(color: Int, alpha: Float): Int =
         (color and 0x00FFFFFF) or ((alpha.coerceIn(0f, 1f) * 255f).toInt() shl 24)
 
@@ -358,7 +362,6 @@ class FireworksView(context: Context) : View(context) {
         const val MAX_SPARKS = 1100
         const val MAX_ROCKETS = 16
         const val MAX_CONFETTI = 140
-        const val DURATION_SECONDS = 25f
         const val FINALE_SECONDS = 5f
         const val KINDS = 4
         const val KIND_PEONY = 0

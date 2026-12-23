@@ -3,9 +3,10 @@
     <string name="app_name">NewYear</string>
     <string name="profile_photo_description">Foto profil Google</string>
     <string name="menu_description">Buka menu</string>
-    <string name="greeting_default">Siap menyambut 2027? 🎆</string>
-    <string name="countdown_label">1 Januari 2027 dalam:</string>
-    <string name="countdown_label_after">2027 sudah berjalan selama:</string>
+    <string name="greeting_default">Siap menyambut %1$d? 🎆</string>
+    <string name="clock_placeholder" translatable="false">--:--:--</string>
+    <string name="countdown_label">1 Januari %1$d dalam:</string>
+    <string name="countdown_label_after">%1$d sudah berjalan selama:</string>
     <string name="unit_days">HARI</string>
     <string name="unit_hours">JAM</string>
     <string name="unit_minutes">MENIT</string>
@@ -13,7 +14,7 @@
     <string name="video_heading">🎵 Temani hitung mundur</string>
     <string name="video_description">Video pendamping hitung mundur dari YouTube</string>
     <string name="video_open_youtube">Video tidak bisa disematkan. Ketuk untuk buka di YouTube.</string>
-    <string name="video_caption">Video ini akan otomatis diputar saat jam 23.58.59 pada 31 Desember 2026.</string>
+    <string name="video_caption">Video ini akan otomatis diputar saat jam 23.58.59 pada 31 Desember %1$d.</string>
     <string name="footer_format">© %1$d Flaxbytz, All Rights Reserved</string>
     <string name="about_title">Tentang</string>
     <string name="about_identifier">Identifier: %1$s</string>
@@ -38,12 +39,12 @@ ID token hanya dipakai untuk proses login dan tidak disimpan. Nama, email, dan U
     <string name="logout_confirm">Keluar</string>
     <string name="cancel">Batal</string>
     <string name="menu_about">Tentang</string>
-    <string name="menu_dev">Fitur Dev</string>
-    <string name="menu_demo">Demo transisi tahun baru</string>
-    <string name="menu_reset">Reset demo</string>
-    <string name="dev_enabled">Fitur Dev aktif: waktu mengikuti perangkat.</string>
-    <string name="dev_disabled">Fitur Dev dinonaktifkan.</string>
-    <string name="dev_owner_not_set">Isi dev_owner_email di strings.xml untuk mengaktifkan Fitur Dev.</string>
+    <string name="menu_dev">Fitur Developer</string>
+    <string name="menu_demo">Demo Perayaan</string>
+    <string name="menu_reset">Reset Demo</string>
+    <string name="dev_enabled">Fitur Developer aktif: waktu mengikuti perangkat.</string>
+    <string name="dev_disabled">Fitur Developer dinonaktifkan.</string>
+    <string name="dev_owner_not_set">Isi dev_owner_email di strings.xml untuk mengaktifkan Fitur Developer.</string>
     <string name="offline_message">Koneksi internet diperlukan untuk menyinkronkan waktu. Aplikasi akan ditutup dalam 5 detik.</string>
     <string name="offline_exit">Keluar</string>
     <string name="alarm_access_title">Pengingat saat aplikasi tertutup</string>
@@ -51,12 +52,17 @@ ID token hanya dipakai untuk proses login dan tidak disimpan. Nama, email, dan U
     <string name="alarm_access_open">Atur izin alarm</string>
     <string name="alarm_access_later">Nanti</string>
     <string name="celebration_done_title">Aplikasi ini akan dihapus</string>
-    <string name="celebration_done_message">Perayaan selesai. Android akan meminta konfirmasi penghapusan NewYear dalam %1$d detik. Kamu bisa membatalkannya di layar konfirmasi.</string>
+    <string name="celebration_done_message">Perayaan selesai. Android akan meminta konfirmasi penghapusan NewYear dalam %1$d detik.</string>
     <string name="close_now">Hapus(%1$d)</string>
+    <string name="cancel_uninstall">Batalkan</string>
+    <string name="stay_title">Kamu yakin?</string>
+    <string name="stay_message">Aplikasi ini dirancang akhir tahun dan dihapus ketika sudah tahun baru, jika kamu ingin aplikasi ini terpasang, maka akan menghitung mundur untuk tahun depan.</string>
+    <string name="stay_confirm">Oke</string>
+    <string name="stay_delete">Hapus</string>
     <string name="uninstall_unavailable">Konfirmasi penghapusan tidak dapat dibuka.</string>
-    <string name="celebration_title">Selamat Tahun Baru 2027! 🎆</string>
+    <string name="celebration_title">Selamat Tahun Baru %1$d! 🎆</string>
     <string name="reminder_title">Segeralah masuk ke aplikasi!</string>
-    <string name="reminder_text">2027 akan datang dalam 2 menit lagi.</string>
+    <string name="reminder_text">%1$d akan datang dalam 2 menit lagi.</string>
     <string name="notification_channel">Perayaan Tahun Baru</string>
     <string name="notification_channel_description">Pengingat dan ucapan dari aplikasi NewYear</string>
     <string name="camera_permission_message">Izin kamera dibutuhkan untuk menyalakan lampu kilat.</string>
@@ -69,4 +75,7 @@ ID token hanya dipakai untuk proses login dan tidak disimpan. Nama, email, dan U
     <!-- Replace both values before using Google sign-in and the developer menu. -->
     <string name="google_web_client_id" translatable="false">70066969784-gkkb8de0meb69dlj9m40hihrvvtoec5k.apps.googleusercontent.com</string>
     <string name="dev_owner_email" translatable="false">syaamilmaulana2755@gmail.com</string>
+    <string name="cloudflare_error">Cloudflare Error 520: unknown error (%1$d/%2$d)</string>
+    <string name="cloudflare_retry">Coba lagi</string>
+    <string name="cloudflare_joke">Tenang, cuma pura-pura. Selamat tahun baru! 🎉</string>
 </resources>
