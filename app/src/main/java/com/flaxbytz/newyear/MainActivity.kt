@@ -826,14 +826,14 @@ class MainActivity : BaseActivity() {
         if (!developerDemo && !Prefs.developerMode(this)) Prefs.setCelebratedYear(this, targetYear)
         celebrationBurst()
         fireworks?.start(ageMillis)
-        schedule(400L, ageMillis) {
-            celebrationFx?.start(currentCelebrationAge(), targetYear)
+        scheduleCelebrationStart(400L, ageMillis) { age ->
+            celebrationFx?.start(age, targetYear)
         }
-        schedule(900L, ageMillis) {
-            torch.blink(TORCH_MILLIS - currentCelebrationAge())
+        scheduleCelebrationStart(900L, ageMillis) { age ->
+            torch.blink(TORCH_MILLIS - age)
         }
-        schedule(1_500L, ageMillis) {
-            vibrateCelebration(currentCelebrationAge())
+        scheduleCelebrationStart(1_500L, ageMillis) { age ->
+            vibrateCelebration(age)
         }
         scheduleCelebrationScript(ageMillis)
     }
@@ -896,8 +896,26 @@ class MainActivity : BaseActivity() {
         handler.postDelayed(job, delay.coerceAtLeast(0L))
     }
 
+    /** Jadwalkan efek tertunda; jika waktunya sudah lewat, jalankan sekarang dengan umur aktual. */
+    private fun scheduleCelebrationStart(
+        atMillis: Long,
+        ageMillis: Long,
+        action: (Long) -> Unit
+    ) {
+        val delay = atMillis - ageMillis
+        val job = Runnable {
+            if (!isFinishing && !isDestroyed) action(currentCelebrationAge())
+        }
+        if (delay <= 0L) {
+            job.run()
+        } else {
+            celebrationJobs += job
+            handler.postDelayed(job, delay)
+        }
+    }
+
     private fun scheduleCelebrationScript(ageMillis: Long) {
-        schedule(2_200L, ageMillis) { disco?.start() }
+        scheduleCelebrationStart(2_200L, ageMillis) { disco?.start() }
 
         // Hentikan lapisan secara bertahap agar satu frame tidak menanggung semua transisi.
         schedule(28_500L, ageMillis) { fireworks?.stop() }
