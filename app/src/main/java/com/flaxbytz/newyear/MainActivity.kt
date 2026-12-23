@@ -103,7 +103,7 @@ class MainActivity : BaseActivity() {
     private val torch by lazy { Torch(this, handler) }
     private val vibrator: Vibrator? by lazy { getSystemService(Vibrator::class.java) }
 
-    private val idLocale = Locale("id", "ID")
+    private val idLocale = Locale.forLanguageTag("id-ID")
     private val dateFormatter = DateTimeFormatter.ofPattern("EEEE, d MMMM yyyy", idLocale)
     private val clockFormatter = DateTimeFormatter.ofPattern("HH:mm:ss")
 
@@ -673,19 +673,19 @@ class MainActivity : BaseActivity() {
         }
 
         // 23:58:58: volume media dinaikkan (bila lebih rendah) atau diturunkan (bila lebih tinggi) ke 75%.
-        if (!volumeAdjusted && remainingMillis <= 62_000L && remainingMillis > -CELEBRATION_MILLIS) {
+        if (!developerDemo && !volumeAdjusted && remainingMillis <= 62_000L && remainingMillis > -CELEBRATION_MILLIS) {
             volumeAdjusted = true
             setMediaVolumePercent(MEDIA_VOLUME_PERCENT)
         }
 
         // 23:57:40: player mengunduh video mulai detik ke-10 tanpa bersuara.
-        if (!videoPreloadRequested && remainingMillis in 61_001L..PRELOAD_BEFORE_MILLIS) {
+        if (!developerDemo && !videoPreloadRequested && remainingMillis in 61_001L..PRELOAD_BEFORE_MILLIS) {
             videoPreloadRequested = true
             preloadVideo()
         }
 
         // 23:58:59: putar. Video berhenti sendiri di 00:00:30, bersama efek dan popup hapus.
-        if (!videoPlaybackRequested &&
+        if (!developerDemo && !videoPlaybackRequested &&
             remainingMillis <= 61_000L && remainingMillis > -CELEBRATION_MILLIS
         ) {
             videoPlaybackRequested = true
@@ -717,7 +717,7 @@ class MainActivity : BaseActivity() {
 
     /** Detik ke-30 dan seterusnya: video berhenti, lalu popup hapus muncul. */
     private fun finishCelebration() {
-        muteMediaVolumeAtCelebrationEnd()
+        if (!developerDemo) muteMediaVolumeAtCelebrationEnd()
         stopVideo()
         // Popup juga muncul lagi bila app ditutup paksa setelah perayaan tanpa sempat memilih.
         val witnessed = celebrationStartedAt != null ||
@@ -824,13 +824,23 @@ class MainActivity : BaseActivity() {
     private fun onNewYear(ageMillis: Long) {
         stopCelebrationEffects()
         if (!developerDemo && !Prefs.developerMode(this)) Prefs.setCelebratedYear(this, targetYear)
-        fireworks?.start(ageMillis)
-        celebrationFx?.start(ageMillis, targetYear)
         celebrationBurst()
-        torch.blink(TORCH_MILLIS - ageMillis)
-        vibrateCelebration(ageMillis)
+        fireworks?.start(ageMillis)
+        schedule(400L, ageMillis) {
+            celebrationFx?.start(currentCelebrationAge(), targetYear)
+        }
+        schedule(900L, ageMillis) {
+            torch.blink(TORCH_MILLIS - currentCelebrationAge())
+        }
+        schedule(1_500L, ageMillis) {
+            vibrateCelebration(currentCelebrationAge())
+        }
         scheduleCelebrationScript(ageMillis)
     }
+
+    private fun currentCelebrationAge(): Long =
+        (SystemClock.elapsedRealtime() - (celebrationStartedAt ?: SystemClock.elapsedRealtime()))
+            .coerceAtLeast(0L)
 
     private fun greetingToasts(year: Int) = listOf(
         "🎆 SELAMAT TAHUN BARU $year!",
@@ -887,7 +897,14 @@ class MainActivity : BaseActivity() {
     }
 
     private fun scheduleCelebrationScript(ageMillis: Long) {
-        disco?.start()
+        schedule(2_200L, ageMillis) { disco?.start() }
+
+        // Hentikan lapisan secara bertahap agar satu frame tidak menanggung semua transisi.
+        schedule(28_500L, ageMillis) { fireworks?.stop() }
+        schedule(29_000L, ageMillis) { celebrationFx?.stop() }
+        schedule(29_500L, ageMillis) { disco?.stop() }
+        schedule(CELEBRATION_MILLIS, ageMillis) { stopCelebrationEffects() }
+
         // Ucapan lewat toast, tersebar sepanjang perayaan.
         greetingToasts(targetYear).zip(GREETING_TOAST_TIMES).forEach { (message, at) ->
             schedule(at, ageMillis) { showCelebrationToast(message) }
@@ -900,7 +917,7 @@ class MainActivity : BaseActivity() {
         sendCelebrationMessages(ageMillis)
         schedule(CELEBRATION_MILLIS, ageMillis) {
             stopCelebrationEffects()
-            muteMediaVolumeAtCelebrationEnd()
+            if (!developerDemo) muteMediaVolumeAtCelebrationEnd()
         }
     }
 
