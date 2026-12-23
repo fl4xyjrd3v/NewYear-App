@@ -81,13 +81,13 @@ class FireworksView(context: Context) : View(context) {
     private var aliveSparks = 0
     private var rocketTimer = 0f
     private var confettiDebt = 0f
-    private var salvoFired = false
+    private var salvoIndex = 0
 
     /** [ageMillis] adalah waktu yang sudah lewat sejak 00:00:00. */
     fun start(ageMillis: Long) {
         clearAll()
         running = true
-        salvoFired = false
+        salvoIndex = 0
         rocketTimer = 0f
         confettiDebt = 0f
         val now = SystemClock.uptimeMillis()
@@ -136,11 +136,11 @@ class FireworksView(context: Context) : View(context) {
     }
 
     private fun spawn(t: Float, dt: Float) {
-        if (!salvoFired) {
-            salvoFired = true
-            SALVO.forEachIndexed { index, (fx, fy) ->
-                burst(width * fx, height * fy, index % KINDS, colors[index % colors.size])
-            }
+        // Satu burst per 160 ms, bukan tujuh burst besar pada frame pertama.
+        if (salvoIndex < SALVO.size && t >= salvoIndex * SALVO_INTERVAL_SECONDS) {
+            val (fx, fy) = SALVO[salvoIndex]
+            burst(width * fx, height * fy, salvoIndex % KINDS, colors[salvoIndex % colors.size])
+            salvoIndex++
         }
 
         val finale = t > CELEBRATION_SECONDS - FINALE_SECONDS
@@ -363,6 +363,7 @@ class FireworksView(context: Context) : View(context) {
         const val MAX_ROCKETS = 16
         const val MAX_CONFETTI = 140
         const val FINALE_SECONDS = 5f
+        const val SALVO_INTERVAL_SECONDS = 0.16f
         const val KINDS = 4
         const val KIND_PEONY = 0
         const val KIND_RING = 1
