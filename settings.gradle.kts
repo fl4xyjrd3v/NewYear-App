@@ -15,4 +15,4 @@ dependencyResolutionManagement {
 }
 
 rootProject.name = "NewYear"
-include(":app")
+include(":app", ":benchmark")
