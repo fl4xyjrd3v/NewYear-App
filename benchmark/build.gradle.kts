@@ -14,7 +14,6 @@ android {
     }
 
     targetProjectPath = ":app"
-    targetVariant = "benchmark"
 }
 
 dependencies {
