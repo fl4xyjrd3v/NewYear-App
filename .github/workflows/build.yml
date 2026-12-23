@@ -4,12 +4,6 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
-    inputs:
-      run_physical_benchmark:
-        description: Run Firebase Test Lab physical-device benchmark (uses daily quota)
-        required: false
-        type: boolean
-        default: false
 
 permissions:
   contents: write
@@ -78,7 +72,6 @@ jobs:
   physical-benchmark:
     name: Firebase Test Lab physical-device macrobenchmark
     needs: validate
-    if: github.event_name == 'workflow_dispatch' && inputs.run_physical_benchmark
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -131,7 +124,7 @@ jobs:
 
   release:
     name: Sign and publish release
-    needs: [validate, instrumentation]
+    needs: [validate, instrumentation, physical-benchmark]
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     steps:
