@@ -185,7 +185,7 @@ object NotificationHelper {
         try {
             NotificationManagerCompat.from(context).notify(id, notification)
         } catch (_: SecurityException) {
-            // Permission may be revoked between the check and notify().
+            // Notification permission can be revoked after the explicit check.
         }
     }
 }
