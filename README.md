@@ -9,7 +9,7 @@ Aplikasi Android penghitung waktu menuju tahun baru, berulang setiap akhir tahun
 - Login melalui Credential Manager Android. Nama, email, dan URL foto profil disimpan di perangkat. ID token Google tidak disimpan atau dikirim ke server.
 - Pengingat dua menit sebelum tahun baru. Alarm tepat waktu memakai izin khusus **Alarms & reminders** pada Android 12+; jika dilewati, pengingat hanya muncul saat aplikasi terbuka.
 - Perayaan tepat 30 detik: sebelas notifikasi ucapan bertombol aksi, kembang api dan efek lain, senter berkedip 7 detik, dan getaran 8 detik.
-- Video YouTube tertanam: disiapkan pukul 23:57:40 mulai detik ke-10, diputar otomatis pukul 23:58:59 tanggal 31 Desember, dan berhenti pukul 00:00:30. YouTube atau Android dapat membatasi autoplay pada perangkat tertentu.
+- Video YouTube tertanam: disiapkan pukul 23:57:40 dari awal video, diputar otomatis pukul 23:58:59 tanggal 31 Desember, dan berhenti pukul 00:00:30. YouTube atau Android dapat membatasi autoplay pada perangkat tertentu.
 - Menu **Tentang** dan **Fitur Developer**. Fitur Developer hanya tampil untuk email pemilik yang dikonfigurasi, memakai waktu perangkat, dan menyediakan demo/reset perayaan.
 - Setelah perayaan 30 detik, aplikasi menampilkan dialog dengan tombol **Batalkan** dan **Hapus(X)**. Jika dibiarkan lima detik, Android membuka konfirmasi untuk menghapus NewYear. Penolakan memunculkan pertanyaan **Kamu yakin?**: **Oke** memulai hitung mundur tahun depan, **Hapus** meminta konfirmasi lagi.
 

@@ -682,7 +682,7 @@ class MainActivity : BaseActivity() {
             setMediaVolumePercent(MEDIA_VOLUME_PERCENT)
         }
 
-        // 23:57:40: player mengunduh video mulai detik ke-10 tanpa bersuara.
+        // 23:57:40: player mengunduh video dari awal tanpa bersuara.
         if (!developerDemo && !videoPreloadRequested && remainingMillis in 61_001L..PRELOAD_BEFORE_MILLIS) {
             videoPreloadRequested = true
             preloadVideo()
@@ -1136,7 +1136,7 @@ class MainActivity : BaseActivity() {
         return candidate.takeIf { Regex("[A-Za-z0-9_-]{6,20}").matches(it) }.orEmpty()
     }
 
-    /** Unduh video dari detik ke-10 lebih dulu supaya pukul 23:58:59 langsung main. */
+    /** Unduh video dari awal lebih dulu supaya pukul 23:58:59 langsung main. */
     private fun preloadVideo() {
         binding.videoView.evaluateJavascript("preloadNewYearVideo()") { result ->
             if (result != "true" && !isDestroyed) {
@@ -1193,7 +1193,7 @@ class MainActivity : BaseActivity() {
         private const val MENU_DEV = 101
         private const val MENU_DEMO = 102
         private const val MENU_RESET = 103
-        private const val VIDEO_START_SECONDS = 10
+        private const val VIDEO_START_SECONDS = 0
         private const val PRELOAD_BEFORE_MILLIS = 140_000L
         private const val MEDIA_VOLUME_PERCENT = 75
         private const val TORCH_MILLIS = 7_000L
