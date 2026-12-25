@@ -48,7 +48,7 @@ ID token hanya dipakai untuk proses login dan tidak disimpan. Nama, email, dan U
     <string name="offline_message">Koneksi internet diperlukan untuk menyinkronkan waktu. Aplikasi akan ditutup dalam 5 detik.</string>
     <string name="offline_exit">Keluar</string>
     <string name="alarm_access_title">Pengingat saat aplikasi tertutup</string>
-    <string name="alarm_access_message">Izinkan NewYear memasang satu alarm tepat pada waktunya untuk mengirim pengingat dua menit sebelum pergantian tahun. Jika dilewati, pengingat hanya muncul selama aplikasi terbuka.</string>
+    <string name="alarm_access_message">Izinkan NewYear memasang satu alarm tepat pada waktunya untuk mengirim pengingat dua menit sebelum pergantian tahun. Jika dilewati, pengingat tetap dipasang tetapi bisa terlambat.</string>
     <string name="alarm_access_open">Atur izin alarm</string>
     <string name="alarm_access_later">Nanti</string>
     <string name="celebration_done_title">Aplikasi ini akan dihapus</string>
@@ -65,8 +65,6 @@ ID token hanya dipakai untuk proses login dan tidak disimpan. Nama, email, dan U
     <string name="reminder_text">%1$d akan datang dalam 2 menit lagi.</string>
     <string name="notification_channel">Perayaan Tahun Baru</string>
     <string name="notification_channel_description">Pengingat dan ucapan dari aplikasi NewYear</string>
-    <string name="camera_permission_message">Izin kamera dibutuhkan untuk menyalakan lampu kilat.</string>
-    <string name="flash_unavailable">Lampu kilat tidak tersedia di perangkat ini.</string>
     <string name="open_link_failed">Tidak dapat membuka tautan.</string>
 
     <!-- Video yang diputar saat hitung mundur. Boleh format youtu.be/ID atau youtube.com/watch?v=ID. -->

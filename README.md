@@ -4,16 +4,16 @@ Aplikasi Android penghitung waktu menuju tahun baru, berulang setiap akhir tahun
 
 ## Fitur
 
-- Hitung mundur hari, jam, menit, dan detik memakai waktu server saat online.
+- Hitung mundur hari, jam, menit, dan detik memakai waktu internet (SNTP, cadangan HTTP). Layar tetap menyala sepanjang 31 Desember selama aplikasi terbuka.
 - Tema gelap dengan Dynamic Colors Android 12+; warna emas menjadi fallback.
 - Login melalui Credential Manager Android. Nama, email, dan URL foto profil disimpan di perangkat. ID token Google tidak disimpan atau dikirim ke server.
-- Pengingat dua menit sebelum tahun baru. Alarm tepat waktu memakai izin khusus **Alarms & reminders** pada Android 12+; jika dilewati, pengingat hanya muncul saat aplikasi terbuka.
-- Perayaan tepat 30 detik: sebelas notifikasi ucapan bertombol aksi, kembang api dan efek lain, senter berkedip 7 detik, dan getaran 8 detik.
+- Pengingat dua menit sebelum tahun baru, dipasang ulang setelah restart, update aplikasi, atau perubahan jam. Tanpa izin **Alarms & reminders** pada Android 12+, pengingat bisa terlambat. Force stop mematikan alarm sampai aplikasi dibuka lagi, dan sebagian HP perlu izin autostart.
+- Perayaan tepat 30 detik: 19 notifikasi parodi bertombol aksi dan balasan (hanya saat aplikasi dibuka), kembang api dan efek lain, senter berkedip 7 detik, dan getaran 8 detik.
 - Video YouTube tertanam: disiapkan pukul 23:57:40 dari awal video, diputar otomatis pukul 23:58:59 tanggal 31 Desember, dan berhenti pukul 00:00:30. YouTube atau Android dapat membatasi autoplay pada perangkat tertentu.
 - Menu **Tentang** dan **Fitur Developer**. Fitur Developer hanya tampil untuk email pemilik yang dikonfigurasi, memakai waktu perangkat, dan menyediakan demo/reset perayaan.
 - Setelah perayaan 30 detik, aplikasi menampilkan dialog dengan tombol **Batalkan** dan **Hapus(X)**. Jika dibiarkan lima detik, Android membuka konfirmasi untuk menghapus NewYear. Penolakan memunculkan pertanyaan **Kamu yakin?**: **Oke** memulai hitung mundur tahun depan, **Hapus** meminta konfirmasi lagi.
 
-Notifikasi selalu berasal dari aplikasi **NewYear**. Nama layanan pada isi notifikasi digunakan sebagai ucapan/parodi; aplikasi tidak mengirim notifikasi yang menyamar sebagai aplikasi lain. Izin kamera hanya diminta bila tombol lampu kilat dipilih. Aplikasi tidak meminta izin overlay atau mematikan optimisasi baterai.
+Notifikasi selalu berasal dari aplikasi **NewYear**. Nama layanan pada isi notifikasi digunakan sebagai ucapan/parodi; aplikasi tidak mengirim notifikasi yang menyamar sebagai aplikasi lain. Aplikasi tidak meminta izin kamera. Aplikasi tidak meminta izin overlay atau mematikan optimisasi baterai.
 
 ## Konfigurasi Google Login dan Fitur Developer
 
@@ -27,7 +27,7 @@ Tanpa Web Client ID yang valid, aplikasi akan menjelaskan konfigurasi yang belum
 
 ## Build dan GitHub Release
 
-GitHub Actions membangun APK debug setiap ada push ke `main` dan saat tag `v*` didorong. Tag `v1.0.1` membuat GitHub Release berisi APK yang dapat dipasang. APK Actions memakai debug signing, sehingga cocok untuk uji coba dan bukan untuk distribusi Play Store.
+GitHub Actions menjalankan lint, test, dan build pada setiap push. Push ke `main` yang lolos semua job menaikkan versi dan menerbitkan GitHub Release berisi APK debug dan APK release bertanda tangan.
 
 Toolchain: Gradle 8.13, Android Gradle Plugin 8.13.2, Kotlin 2.2.21, JDK 17, dan Android SDK 36.
 

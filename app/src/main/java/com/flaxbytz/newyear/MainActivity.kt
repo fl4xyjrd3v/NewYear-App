@@ -52,7 +52,7 @@ import com.google.android.material.snackbar.Snackbar
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import java.net.HttpURLConnection
+import java.lang.ref.WeakReference
 import java.net.URL
 import java.time.Instant
 import java.time.ZoneId
@@ -98,6 +98,7 @@ class MainActivity : BaseActivity() {
     private var finishedYear = 0
     private var reminderShownYear = 0
     private var pendingUninstall = false
+    private var closeRequested = false
     private var stayDialog: androidx.appcompat.app.AlertDialog? = null
     private var cloudflareSnackbar: Snackbar? = null
     private val torch by lazy { Torch(this, handler) }
@@ -165,11 +166,6 @@ class MainActivity : BaseActivity() {
             }
         }
 
-    private val cameraPermission =
-        registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
-            if (granted) flashForMoment() else showToast(R.string.camera_permission_message)
-        }
-
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         binding = ActivityMainBinding.inflate(layoutInflater)
@@ -199,8 +195,8 @@ class MainActivity : BaseActivity() {
         binding.ivProfile.setOnLongClickListener { showLogoutPrompt(); true }
         binding.btnMore.setOnClickListener { showOverflowMenu() }
         configureVideo()
-
-        if (handleSpecialIntent(intent)) return
+        current = WeakReference(this)
+        NotificationHelper.removeShortcuts(this)
 
         if (Prefs.hasAccount(this)) {
             renderProfile()
@@ -250,6 +246,7 @@ class MainActivity : BaseActivity() {
         celebrationDialog?.dismiss()
         stayDialog?.dismiss()
         handler.removeCallbacksAndMessages(null)
+        if (current?.get() === this) current = null
         binding.videoView.apply {
             stopLoading()
             loadUrl("about:blank")
@@ -258,12 +255,6 @@ class MainActivity : BaseActivity() {
             destroy()
         }
         super.onDestroy()
-    }
-
-    override fun onNewIntent(intent: Intent) {
-        super.onNewIntent(intent)
-        setIntent(intent)
-        handleSpecialIntent(intent)
     }
 
     private fun showLoginPrompt() {
@@ -501,6 +492,7 @@ class MainActivity : BaseActivity() {
             } else {
                 val enabled = !Prefs.developerMode(this)
                 Prefs.setDeveloperMode(this, enabled)
+                if (enabled) ReminderScheduler.cancel(this)
                 finishedYear = if (enabled) 0 else Prefs.finishedYear(this)
                 developerDemo = false
                 resetCycle()
@@ -535,14 +527,14 @@ class MainActivity : BaseActivity() {
         if (syncing) return
         syncing = true
         lifecycleScope.launch {
-            val serverTime = withContext(Dispatchers.IO) { fetchServerTime() }
+            val serverTime = withContext(Dispatchers.IO) { ServerTime.fetch() }
             syncing = false
             if (isFinishing || isDestroyed) return@launch
             if (serverTime == null) {
                 showOfflineNotice()
             } else {
-                serverEpochMillis = serverTime
-                serverSyncElapsedMillis = SystemClock.elapsedRealtime()
+                serverEpochMillis = serverTime.epochMillis
+                serverSyncElapsedMillis = serverTime.elapsedMillis
                 clearOfflineNotice()
                 maybeOfferExactAlarmAccess()
                 scheduleReminderIfAllowed()
@@ -552,28 +544,10 @@ class MainActivity : BaseActivity() {
     }
 
     private fun scheduleReminderIfAllowed() {
-        if (Prefs.developerMode(this) || !NotificationHelper.hasPermission(this)) return
+        if (Prefs.developerMode(this)) return
         val base = serverEpochMillis ?: return
         val serverNow = base + (SystemClock.elapsedRealtime() - serverSyncElapsedMillis)
-        val year = NewYearClock.targetYear(Instant.ofEpochMilli(serverNow), finishedYear)
-        ReminderScheduler.schedule(this, year, serverNow)
-    }
-
-    private fun fetchServerTime(): Long? {
-        val connection = (URL("https://www.google.com/generate_204").openConnection() as HttpURLConnection)
-        return try {
-            connection.requestMethod = "HEAD"
-            connection.connectTimeout = 5_000
-            connection.readTimeout = 5_000
-            connection.instanceFollowRedirects = true
-            connection.connect()
-            if (connection.responseCode !in 200..399) return null
-            connection.getHeaderFieldDate("Date", -1L).takeIf { it > 0L }
-        } catch (_: Exception) {
-            null
-        } finally {
-            connection.disconnect()
-        }
+        ReminderScheduler.scheduleFromServerTime(this, serverNow)
     }
 
     private fun showOfflineNotice() {
@@ -635,6 +609,11 @@ class MainActivity : BaseActivity() {
             ceil(remainingMillis / 1_000.0).toLong()
         }
         val celebrating = afterMidnight && celebrationAge < CELEBRATION_MILLIS
+
+        // Layar ditahan menyala sepanjang 31 Desember sampai perayaan selesai; video dan efek
+        // dipicu jam di layar, jadi tidak boleh ikut tidur.
+        binding.root.keepScreenOn =
+            remainingMillis <= KEEP_SCREEN_ON_BEFORE_MILLIS && remainingMillis > -KEEP_SCREEN_ON_AFTER_MILLIS
 
         val dateNow = now.atZone(ZoneId.systemDefault())
         binding.tvClock.setTextIfChanged(clockFormatter.format(dateNow))
@@ -721,8 +700,13 @@ class MainActivity : BaseActivity() {
 
     /** Detik ke-30 dan seterusnya: video berhenti, lalu popup hapus muncul. */
     private fun finishCelebration() {
-        if (!developerDemo) muteMediaVolumeAtCelebrationEnd()
+        // Volume hanya dibisukan bila perayaannya benar-benar berjalan, bukan tiap buka app 1 Januari.
+        if (!developerDemo && celebrationStartedAt != null) muteMediaVolumeAtCelebrationEnd()
         stopVideo()
+        if (closeRequested) {
+            finishAffinity()
+            return
+        }
         // Popup juga muncul lagi bila app ditutup paksa setelah perayaan tanpa sempat memilih.
         val witnessed = celebrationStartedAt != null ||
             (!developerDemo && Prefs.celebratedYear(this) == targetYear)
@@ -746,7 +730,9 @@ class MainActivity : BaseActivity() {
         celebrationStartedAt = null
         celebrationDialogShown = false
         pendingUninstall = false
+        closeRequested = false
         reminderShownYear = 0
+        NotificationHelper.removeShortcuts(this)
     }
 
     /** Tombol "Oke" pada "Kamu yakin?": app tetap terpasang dan menghitung mundur tahun depan. */
@@ -940,6 +926,8 @@ class MainActivity : BaseActivity() {
         schedule(CELEBRATION_MILLIS, ageMillis) {
             stopCelebrationEffects()
             if (!developerDemo) muteMediaVolumeAtCelebrationEnd()
+            NotificationHelper.removeShortcuts(this)
+            if (closeRequested) finishAffinity()
         }
     }
 
@@ -984,12 +972,11 @@ class MainActivity : BaseActivity() {
         if (!NotificationHelper.hasPermission(this)) return
         val name = Prefs.accountName(this).ifBlank { Prefs.accountEmail(this).substringBefore('@') }
         val year = targetYear
-        val interval = CELEBRATION_MILLIS / NotificationHelper.celebrationNotices.size
-        NotificationHelper.celebrationNotices.indices.forEach { index ->
+        val interval = CELEBRATION_MILLIS / Notices.COUNT
+        repeat(Notices.COUNT) { index ->
             schedule(index * interval, ageMillis) {
-                if (NotificationHelper.hasPermission(this)) {
-                    NotificationHelper.showCelebration(this, index, name, year)
-                }
+                val state = Notices.State(index, name, year, System.currentTimeMillis())
+                NotificationHelper.showCelebration(this, state, fresh = true)
             }
         }
     }
@@ -1037,6 +1024,12 @@ class MainActivity : BaseActivity() {
         }
         celebrationDialog = dialog
         dialog.show()
+    }
+
+    /** Tombol "Tutup proses": tunggu perayaan selesai, atau tutup sekarang bila sudah lewat. */
+    private fun onCloseRequested() {
+        val celebrating = celebrationStartedAt != null && currentCelebrationAge() < CELEBRATION_MILLIS
+        if (celebrating) closeRequested = true else finishAffinity()
     }
 
     /** Muncul bila pengguna menolak menghapus app, lewat "Batalkan" atau di layar konfirmasi Android. */
@@ -1163,38 +1156,21 @@ class MainActivity : BaseActivity() {
         }
     }
 
-    private fun handleSpecialIntent(intent: Intent?): Boolean {
-        if (intent?.getBooleanExtra(EXTRA_CLOSE_APP, false) == true) {
-            finishAffinity()
-            return true
-        }
-        if (intent?.getBooleanExtra(EXTRA_FLASHLIGHT, false) == true) {
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M &&
-                checkSelfPermission(Manifest.permission.CAMERA) != android.content.pm.PackageManager.PERMISSION_GRANTED
-            ) {
-                cameraPermission.launch(Manifest.permission.CAMERA)
-            } else {
-                flashForMoment()
-            }
-            intent.removeExtra(EXTRA_FLASHLIGHT)
-        }
-        return false
-    }
-
-    private fun flashForMoment() {
-        if (torch.set(true)) handler.postDelayed({ torch.set(false) }, 3_000L)
-        else showToast(R.string.flash_unavailable)
-    }
-
     companion object {
-        const val EXTRA_CLOSE_APP = "com.flaxbytz.newyear.CLOSE_APP"
-        const val EXTRA_FLASHLIGHT = "com.flaxbytz.newyear.FLASHLIGHT"
+        private var current: WeakReference<MainActivity>? = null
+
+        fun requestClose() {
+            current?.get()?.onCloseRequested()
+        }
+
         private const val MENU_ABOUT = 100
         private const val MENU_DEV = 101
         private const val MENU_DEMO = 102
         private const val MENU_RESET = 103
         private const val VIDEO_START_SECONDS = 0
         private const val PRELOAD_BEFORE_MILLIS = 140_000L
+        private const val KEEP_SCREEN_ON_BEFORE_MILLIS = 86_400_000L
+        private const val KEEP_SCREEN_ON_AFTER_MILLIS = 90_000L
         private const val MEDIA_VOLUME_PERCENT = 75
         private const val TORCH_MILLIS = 7_000L
         private const val VIBRATE_MILLIS = 8_000L

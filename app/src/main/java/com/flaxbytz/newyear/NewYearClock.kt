@@ -10,6 +10,10 @@ object NewYearClock {
     fun startOf(year: Int, zone: ZoneId = ZoneId.systemDefault()): Instant =
         LocalDate.of(year, 1, 1).atStartOfDay(zone).toInstant()
 
+    /** Tahun dari 1 Januari yang belum lewat pada [epochMillis]. */
+    fun upcomingYear(epochMillis: Long, zone: ZoneId = ZoneId.systemDefault()): Int =
+        Instant.ofEpochMilli(epochMillis).atZone(zone).year + 1
+
     /**
      * Tahun yang dituju pada [now]. Sepanjang 1 Januari hasilnya tahun berjalan (hitung maju),
      * kecuali perayaan tahun itu sudah ditutup pengguna ([finishedYear]). Selain itu tahun depan.

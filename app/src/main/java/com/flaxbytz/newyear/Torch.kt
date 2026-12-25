@@ -20,6 +20,7 @@ class Torch(context: Context, private val handler: Handler) {
     }
     private var blinkUntil = 0L
     private var lit = false
+    private var interval = BLINK_MILLIS
 
     private val toggle = object : Runnable {
         override fun run() {
@@ -28,15 +29,16 @@ class Torch(context: Context, private val handler: Handler) {
                 return
             }
             set(!lit)
-            handler.postDelayed(this, BLINK_MILLIS)
+            handler.postDelayed(this, interval)
         }
     }
 
     /** Berkedip selama [durationMillis], lalu padam. */
-    fun blink(durationMillis: Long) {
+    fun blink(durationMillis: Long, intervalMillis: Long = BLINK_MILLIS) {
         stop()
         if (durationMillis <= 0L || cameraId == null) return
         blinkUntil = SystemClock.elapsedRealtime() + durationMillis
+        interval = intervalMillis
         toggle.run()
     }
 
@@ -53,7 +55,9 @@ class Torch(context: Context, private val handler: Handler) {
         return runCatching { camera.setTorchMode(id, on) }.onSuccess { lit = on }.isSuccess
     }
 
-    private companion object {
-        const val BLINK_MILLIS = 250L
+    companion object {
+        /** Lama nyala/padam; 170 md berarti sedikit di bawah 3 kedipan per detik. */
+        const val FAST_BLINK_MILLIS = 170L
+        private const val BLINK_MILLIS = 250L
     }
 }
