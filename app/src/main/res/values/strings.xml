@@ -44,7 +44,6 @@ ID token hanya dipakai untuk proses login dan tidak disimpan. Nama, email, dan U
     <string name="menu_reset">Reset Demo</string>
     <string name="dev_enabled">Fitur Developer aktif: waktu mengikuti perangkat.</string>
     <string name="dev_disabled">Fitur Developer dinonaktifkan.</string>
-    <string name="dev_owner_not_set">Isi dev_owner_email di strings.xml untuk mengaktifkan Fitur Developer.</string>
     <string name="offline_message">NewYear butuh internet.</string>
     <string name="offline_exit">Keluar</string>
     <string name="alarm_access_title">Pengingat saat aplikasi tertutup</string>
@@ -70,9 +69,8 @@ ID token hanya dipakai untuk proses login dan tidak disimpan. Nama, email, dan U
     <!-- Video yang diputar saat hitung mundur. Boleh format youtu.be/ID atau youtube.com/watch?v=ID. -->
     <string name="youtube_url" translatable="false">https://youtu.be/2Ax_EIb1zks?si=q2lfII2EipAqV8SD</string>
 
-    <!-- Replace both values before using Google sign-in and the developer menu. -->
+    <!-- Replace this value before using Google sign-in. -->
     <string name="google_web_client_id" translatable="false">70066969784-gkkb8de0meb69dlj9m40hihrvvtoec5k.apps.googleusercontent.com</string>
-    <string name="dev_owner_email" translatable="false">syaamilmaulana2755@gmail.com</string>
     <string name="cloudflare_error">Cloudflare Error 520: unknown error (%1$d/%2$d)</string>
     <string name="cloudflare_retry">Coba lagi</string>
     <string name="cloudflare_joke">Tenang, cuma pura-pura. Selamat tahun baru! 🎉</string>

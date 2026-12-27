@@ -1,6 +1,5 @@
 import org.jetbrains.compose.desktop.application.dsl.TargetFormat
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
-import java.security.MessageDigest
 
 plugins {
     kotlin("jvm") version "2.4.21"
@@ -34,22 +33,11 @@ val sharedArt = tasks.register<Sync>("syncSharedArt") {
     into(layout.buildDirectory.dir("shared/resources"))
 }
 
-// Email di secret DEVELOPER_EMAILS disimpan sebagai SHA-256, bukan teks asli.
-val developerHashes: String = System.getenv("DEVELOPER_EMAILS").orEmpty()
-    .split(Regex("[,;\\s]+"))
-    .filter { it.isNotBlank() }
-    .joinToString(",") { email ->
-        MessageDigest.getInstance("SHA-256")
-            .digest(email.lowercase().toByteArray())
-            .joinToString("") { "%02x".format(it) }
-    }
-
 // Versi dan konfigurasi Google Login disuntikkan saat build, tidak disimpan di repositori.
 val buildInfo = tasks.register("buildInfo") {
     val output = layout.buildDirectory.dir("generated/buildinfo")
     val values = mapOf(
         "version" to appVersion,
-        "developerHashes" to developerHashes,
         "googleClientId" to System.getenv("GOOGLE_DESKTOP_CLIENT_ID").orEmpty(),
         "googleClientSecret" to System.getenv("GOOGLE_DESKTOP_CLIENT_SECRET").orEmpty(),
     )

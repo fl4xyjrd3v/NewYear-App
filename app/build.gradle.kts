@@ -1,5 +1,4 @@
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
-import java.security.MessageDigest
 
 plugins {
     id("com.android.application")
@@ -8,16 +7,6 @@ plugins {
 
 // Diisi oleh GitHub Actions bila secret keystore tersedia.
 val releaseKeystore: String? = System.getenv("KEYSTORE_PATH")
-
-// Email di secret DEVELOPER_EMAILS disimpan sebagai SHA-256, bukan teks asli.
-val developerHashes: String = System.getenv("DEVELOPER_EMAILS").orEmpty()
-    .split(Regex("[,;\\s]+"))
-    .filter { it.isNotBlank() }
-    .joinToString(",") { email ->
-        MessageDigest.getInstance("SHA-256")
-            .digest(email.lowercase().toByteArray())
-            .joinToString("") { "%02x".format(it) }
-    }
 
 android {
     namespace = "com.flaxbytz.newyear"
@@ -30,7 +19,6 @@ android {
         versionCode = 18
         versionName = "1.1.7"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
-        buildConfigField("String", "DEVELOPER_HASHES", "\"$developerHashes\"")
     }
 
     signingConfigs {

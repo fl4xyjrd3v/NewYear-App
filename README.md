@@ -10,19 +10,18 @@ Aplikasi Android penghitung waktu menuju tahun baru, berulang setiap akhir tahun
 - Pengingat dua menit sebelum tahun baru, dipasang ulang setelah restart, update aplikasi, atau perubahan jam. Tanpa izin **Alarms & reminders** pada Android 12+, pengingat bisa terlambat. Force stop mematikan alarm sampai aplikasi dibuka lagi, dan sebagian HP perlu izin autostart.
 - Perayaan tepat 30 detik: 19 notifikasi parodi bertombol aksi dan balasan (hanya saat aplikasi dibuka), kembang api dan efek lain, senter berkedip 7 detik, dan getaran 8 detik.
 - Video YouTube tertanam: disiapkan pukul 23:57:40 dari awal video, diputar otomatis pukul 23:58:59 tanggal 31 Desember, dan berhenti pukul 00:00:30. YouTube atau Android dapat membatasi autoplay pada perangkat tertentu.
-- Menu **Tentang** dan **Fitur Developer**. Fitur Developer hanya tampil untuk email pemilik yang dikonfigurasi, memakai waktu perangkat, dan menyediakan demo/reset perayaan.
+- Menu **Tentang** dan **Fitur Developer**. Fitur Developer hanya tampil untuk akun developer, memakai waktu perangkat, dan menyediakan demo/reset perayaan.
 - Setelah perayaan 30 detik, aplikasi menampilkan dialog dengan tombol **Batalkan** dan **Hapus(X)**. Jika dibiarkan lima detik, Android membuka konfirmasi untuk menghapus NewYear. Penolakan memunculkan pertanyaan **Kamu yakin?**: **Oke** memulai hitung mundur tahun depan, **Hapus** meminta konfirmasi lagi.
 
 Notifikasi selalu berasal dari aplikasi **NewYear**. Nama layanan pada isi notifikasi digunakan sebagai ucapan/parodi; aplikasi tidak mengirim notifikasi yang menyamar sebagai aplikasi lain. Aplikasi tidak meminta izin kamera. Aplikasi tidak meminta izin overlay atau mematikan optimisasi baterai.
 
 ## Konfigurasi Google Login dan Fitur Developer
 
-Akun developer tambahan: isi Actions secret `DEVELOPER_EMAILS` dengan satu atau beberapa email, dipisah koma. Berlaku untuk Android dan desktop; email disimpan di hasil build sebagai SHA-256. `dev_owner_email` tetap selalu developer, begitu juga akun tetap yang tercatat (sebagai SHA-256) di `DeveloperAccounts.kt`.
+Akun developer: tambah atau hapus email di `app/src/main/java/com/flaxbytz/newyear/DeveloperAccounts.kt`. Berlaku untuk Android dan desktop.
 
 Sebelum login dapat digunakan, edit `app/src/main/res/values/strings.xml`:
 
 - Ganti `google_web_client_id` dengan **Web client ID** dari Google Cloud OAuth.
-- Ganti `dev_owner_email` dengan email Google pemilik fitur developer.
 - Daftarkan SHA-1 sertifikat aplikasi di OAuth Android Client. Untuk rilis lokal, gunakan sidik jari dari sertifikat yang benar-benar menandatangani APK.
 
 Tanpa Web Client ID yang valid, aplikasi akan menjelaskan konfigurasi yang belum tersedia lalu menutup saat pengguna memilih keluar. Tidak ada kredensial rahasia yang perlu dimasukkan ke APK.

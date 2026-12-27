@@ -122,7 +122,7 @@ internal class AppController(
     val videoHint: String = File(store.directory, VIDEO_NAME).path
 
     val isDeveloper: Boolean
-        get() = DeveloperAccounts.isDeveloper(account?.email, OWNER_EMAIL, build.developerHashes)
+        get() = DeveloperAccounts.isDeveloper(account?.email)
 
     private var videoFile: File? = null
     private var sample: ServerTime.Sample? = null
@@ -799,7 +799,6 @@ internal class AppController(
     )
 
     private companion object {
-        const val OWNER_EMAIL = "syaamilmaulana2755@gmail.com"
         const val VIDEO_NAME = "newyear.mp4"
         const val PRELOAD_BEFORE = 140_000L
         const val KEEP_AWAKE_BEFORE = 86_400_000L

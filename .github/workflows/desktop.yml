@@ -46,7 +46,6 @@ jobs:
         env:
           GOOGLE_DESKTOP_CLIENT_ID: ${{ secrets.GOOGLE_DESKTOP_CLIENT_ID }}
           GOOGLE_DESKTOP_CLIENT_SECRET: ${{ secrets.GOOGLE_DESKTOP_CLIENT_SECRET }}
-          DEVELOPER_EMAILS: ${{ secrets.DEVELOPER_EMAILS }}
         run: gradle -p desktop packageMsi --no-daemon
       - uses: actions/upload-artifact@v4
         with:
@@ -86,7 +85,6 @@ jobs:
         env:
           GOOGLE_DESKTOP_CLIENT_ID: ${{ secrets.GOOGLE_DESKTOP_CLIENT_ID }}
           GOOGLE_DESKTOP_CLIENT_SECRET: ${{ secrets.GOOGLE_DESKTOP_CLIENT_SECRET }}
-          DEVELOPER_EMAILS: ${{ secrets.DEVELOPER_EMAILS }}
         run: gradle -p desktop packageRpm --no-daemon
       - uses: actions/upload-artifact@v4
         with:

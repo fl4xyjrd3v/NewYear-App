@@ -43,10 +43,7 @@ object Prefs {
             .apply()
     }
 
-    fun isDeveloper(context: Context): Boolean {
-        val owner = context.getString(R.string.dev_owner_email).takeUnless { it.contains("example.com", ignoreCase = true) }
-        return DeveloperAccounts.isDeveloper(accountEmail(context), owner.orEmpty(), BuildConfig.DEVELOPER_HASHES)
-    }
+    fun isDeveloper(context: Context): Boolean = DeveloperAccounts.isDeveloper(accountEmail(context))
 
     fun developerMode(context: Context): Boolean =
         isDeveloper(context) && preferences(context).getBoolean(KEY_DEV_MODE, false)

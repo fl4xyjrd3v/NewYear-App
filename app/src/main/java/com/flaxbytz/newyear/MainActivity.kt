@@ -486,18 +486,14 @@ class MainActivity : BaseActivity() {
             true
         }
         MENU_DEV -> {
-            if (getString(R.string.dev_owner_email).contains("example.com", ignoreCase = true)) {
-                showToast(R.string.dev_owner_not_set)
-            } else {
-                val enabled = !Prefs.developerMode(this)
-                Prefs.setDeveloperMode(this, enabled)
-                if (enabled) ReminderScheduler.cancel(this)
-                finishedYear = if (enabled) 0 else Prefs.finishedYear(this)
-                developerDemo = false
-                resetCycle()
-                showToast(if (enabled) R.string.dev_enabled else R.string.dev_disabled)
-                if (enabled) startTicker() else beginClock()
-            }
+            val enabled = !Prefs.developerMode(this)
+            Prefs.setDeveloperMode(this, enabled)
+            if (enabled) ReminderScheduler.cancel(this)
+            finishedYear = if (enabled) 0 else Prefs.finishedYear(this)
+            developerDemo = false
+            resetCycle()
+            showToast(if (enabled) R.string.dev_enabled else R.string.dev_disabled)
+            if (enabled) startTicker() else beginClock()
             true
         }
         MENU_DEMO -> {
