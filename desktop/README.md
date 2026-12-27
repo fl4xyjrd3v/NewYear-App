@@ -5,8 +5,9 @@ Installer dibuat oleh GitHub Actions, workflow **Build Desktop**. Unduh dari hal
 - **Video**: taruh di `media/newyear.mp4` lalu push, atau di komputer tujuan pada
   `%APPDATA%\NewYear\newyear.mp4` (Windows) / `~/.config/newyear/newyear.mp4` (Fedora).
 - **Login Google**: buat OAuth client jenis *Desktop app* di Google Cloud Console, lalu isi secret
-  repositori `GOOGLE_DESKTOP_CLIENT_ID` dan `GOOGLE_DESKTOP_CLIENT_SECRET`. Tanpa keduanya, login
-  dilewati dan menu developer terbuka (untuk uji coba).
+  repositori `GOOGLE_DESKTOP_CLIENT_ID` dan `GOOGLE_DESKTOP_CLIENT_SECRET`. Login wajib, sama
+  seperti Android: tanpa keduanya aplikasi hanya menampilkan pesan lalu bisa ditutup, dan build
+  installer di GitHub Actions gagal.
 - **Fedora**: bila codec H.264 belum ada, aplikasi meminta izin memasang RPM Fusion.
 
 Logika dan efek perayaan diambil langsung dari sumber Android di `../app`.

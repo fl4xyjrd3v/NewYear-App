@@ -7,6 +7,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.toComposeImageBitmap
+import com.flaxbytz.newyear.DeveloperAccounts
 import com.flaxbytz.newyear.CELEBRATION_MILLIS
 import com.flaxbytz.newyear.NewYearClock
 import com.flaxbytz.newyear.Notices
@@ -120,9 +121,8 @@ internal class AppController(
 
     val videoHint: String = File(store.directory, VIDEO_NAME).path
 
-    // Tanpa konfigurasi Google Login (build uji), menu developer dibuka untuk semua orang.
     val isDeveloper: Boolean
-        get() = !build.googleConfigured || account?.email.equals(OWNER_EMAIL, ignoreCase = true)
+        get() = DeveloperAccounts.isDeveloper(account?.email, OWNER_EMAIL, build.developerHashes)
 
     private var videoFile: File? = null
     private var sample: ServerTime.Sample? = null
@@ -175,13 +175,18 @@ internal class AppController(
             video = runCatching { createVideoPlayerState() }
                 .onFailure { System.err.println("Pemutar video gagal: $it") }.getOrNull()
         }
+        // Sama seperti Android: tanpa akun, jam dan perayaan tidak berjalan.
+        if (account == null) dialog = AppDialog.Login else startSession()
+    }
+
+    /** Hanya dipanggil setelah ada akun Google. */
+    private fun startSession() {
         developerMode = isDeveloper && store.developerMode
         finishedYear = if (developerMode) 0 else store.finishedYear
-        if (account == null) dialog = AppDialog.Login else loadPhoto()
+        loadPhoto()
         beginClock()
         // Dipakai CI: langsung jalankan demo beserta video supaya kesalahan saat jalan ketahuan.
         if (System.getenv("NEWYEAR_SMOKE_TEST") != null) {
-            dialog = null
             startDemo()
             playVideo(CELEBRATION_MILLIS)
             scope.launch {
@@ -239,10 +244,9 @@ internal class AppController(
                 val result = withContext(Dispatchers.IO) { google.signIn(SystemControl::openUrl) }
                 store.saveAccount(result)
                 account = result
-                developerMode = isDeveloper && store.developerMode
                 dialog = null
                 focusRequest++
-                loadPhoto()
+                startSession()
             } catch (e: Exception) {
                 if (isActive) dialog = AppDialog.LoginFailed(e.message.orEmpty())
             }
@@ -253,11 +257,6 @@ internal class AppController(
         signInJob?.cancel()
         google.cancel()
         dialog = AppDialog.Login
-    }
-
-    /** Hanya ditawarkan pada build tanpa konfigurasi Google Login. */
-    fun skipSignIn() {
-        dialog = null
     }
 
     fun showProfile() {

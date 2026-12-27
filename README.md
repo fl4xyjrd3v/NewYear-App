@@ -17,6 +17,8 @@ Notifikasi selalu berasal dari aplikasi **NewYear**. Nama layanan pada isi notif
 
 ## Konfigurasi Google Login dan Fitur Developer
 
+Akun developer tambahan: isi Actions secret `DEVELOPER_EMAILS` dengan satu atau beberapa email, dipisah koma. Berlaku untuk Android dan desktop; email disimpan di hasil build sebagai SHA-256. `dev_owner_email` tetap selalu developer, begitu juga akun tetap yang tercatat (sebagai SHA-256) di `DeveloperAccounts.kt`.
+
 Sebelum login dapat digunakan, edit `app/src/main/res/values/strings.xml`:
 
 - Ganti `google_web_client_id` dengan **Web client ID** dari Google Cloud OAuth.

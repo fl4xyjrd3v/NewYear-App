@@ -443,9 +443,9 @@ private fun Dialogs(controller: AppController) {
         } else {
             Prompt(
                 "Konfigurasi Google Login",
-                "Build ini dibuat tanpa client ID Google untuk desktop, jadi login belum bisa dipakai.",
-                confirm = "Lanjutkan tanpa login" to controller::skipSignIn,
-                dismiss = quit,
+                "Build ini dibuat tanpa client ID Google untuk desktop, jadi login belum bisa dipakai. " +
+                    "Login Google diperlukan untuk membuka aplikasi.",
+                confirm = quit,
             )
         }
         AppDialog.LoginWaiting -> Prompt(

@@ -2,11 +2,6 @@ name: Validate and Publish Android Release
 
 on:
   push:
-    # Perubahan yang hanya menyentuh versi desktop tidak perlu merilis APK baru.
-    paths-ignore:
-      - 'desktop/**'
-      - 'media/**'
-      - '.github/workflows/desktop.yml'
   workflow_dispatch:
 
 permissions:
@@ -17,6 +12,52 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  version:
+    name: Calculate next version
+    runs-on: ubuntu-latest
+    outputs:
+      name: ${{ steps.version.outputs.name }}
+      code: ${{ steps.version.outputs.code }}
+      tag: ${{ steps.version.outputs.tag }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Calculate next version locally
+        id: version
+        shell: bash
+        run: |
+          set -euo pipefail
+          CURRENT_NAME="$(grep -oP 'versionName\s*=\s*"\K[^"]+' app/build.gradle.kts)"
+          CURRENT_CODE="$(grep -oP 'versionCode\s*=\s*\K[0-9]+' app/build.gradle.kts)"
+          IFS='.' read -r major minor patch <<< "$CURRENT_NAME"
+          if [[ ! "$major" =~ ^[0-9]+$ || ! "$minor" =~ ^[0-9]+$ || ! "$patch" =~ ^[0-9]+$ ]]; then
+            echo "::error::versionName must use MAJOR.MINOR.PATCH."
+            exit 1
+          fi
+          if (( patch < 9 )); then
+            patch=$((patch + 1))
+          elif (( minor < 9 )); then
+            minor=$((minor + 1))
+            patch=0
+          else
+            major=$((major + 1))
+            minor=0
+            patch=0
+          fi
+          NEXT_NAME="$major.$minor.$patch"
+          NEXT_CODE=$((CURRENT_CODE + 1))
+          echo "name=$NEXT_NAME" >> "$GITHUB_OUTPUT"
+          echo "code=$NEXT_CODE" >> "$GITHUB_OUTPUT"
+          echo "tag=v$NEXT_NAME" >> "$GITHUB_OUTPUT"
+
+  desktop:
+    name: Desktop
+    needs: version
+    uses: ./.github/workflows/desktop.yml
+    with:
+      version: ${{ needs.version.outputs.name }}
+    secrets: inherit
+
   validate:
     name: Lint, unit tests, and build checks
     runs-on: ubuntu-latest
@@ -91,7 +132,7 @@ jobs:
 
   release:
     name: Sign and publish release
-    needs: [validate, instrumentation]
+    needs: [validate, instrumentation, version, desktop]
     if: github.ref == 'refs/heads/main' && github.event_name == 'push'
     runs-on: ubuntu-latest
     steps:
@@ -144,31 +185,10 @@ jobs:
           chmod 600 "$keystore_path"
           echo "KEYSTORE_PATH=$keystore_path" >> "$GITHUB_ENV"
 
-      - name: Calculate next version locally
-        id: version
+      - name: Apply next version
         shell: bash
         run: |
-          set -euo pipefail
-          CURRENT_NAME="$(grep -oP 'versionName\s*=\s*"\K[^"]+' app/build.gradle.kts)"
-          CURRENT_CODE="$(grep -oP 'versionCode\s*=\s*\K[0-9]+' app/build.gradle.kts)"
-          IFS='.' read -r major minor patch <<< "$CURRENT_NAME"
-          if [[ ! "$major" =~ ^[0-9]+$ || ! "$minor" =~ ^[0-9]+$ || ! "$patch" =~ ^[0-9]+$ ]]; then
-            echo "::error::versionName must use MAJOR.MINOR.PATCH."
-            exit 1
-          fi
-          if (( patch < 9 )); then
-            patch=$((patch + 1))
-          elif (( minor < 9 )); then
-            minor=$((minor + 1))
-            patch=0
-          else
-            major=$((major + 1))
-            minor=0
-            patch=0
-          fi
-          NEXT_NAME="$major.$minor.$patch"
-          NEXT_CODE=$((CURRENT_CODE + 1))
-          python3 - "$NEXT_NAME" "$NEXT_CODE" <<'PY'
+          python3 - "${{ needs.version.outputs.name }}" "${{ needs.version.outputs.code }}" <<'PY'
           import pathlib, re, sys
           path = pathlib.Path("app/build.gradle.kts")
           content = path.read_text()
@@ -179,21 +199,19 @@ jobs:
               raise SystemExit("Could not update versionName/versionCode exactly once.")
           path.write_text(content)
           PY
-          echo "name=$NEXT_NAME" >> "$GITHUB_OUTPUT"
-          echo "code=$NEXT_CODE" >> "$GITHUB_OUTPUT"
-          echo "tag=v$NEXT_NAME" >> "$GITHUB_OUTPUT"
 
       - name: Build debug and signed release APKs
         env:
           KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
           KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
           KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+          DEVELOPER_EMAILS: ${{ secrets.DEVELOPER_EMAILS }}
         run: gradle assembleDebug assembleRelease --stacktrace
 
       - name: Commit version and create release tag after successful build
         env:
-          VERSION_NAME: ${{ steps.version.outputs.name }}
-          RELEASE_TAG: ${{ steps.version.outputs.tag }}
+          VERSION_NAME: ${{ needs.version.outputs.name }}
+          RELEASE_TAG: ${{ needs.version.outputs.tag }}
         shell: bash
         run: |
           set -euo pipefail
@@ -211,7 +229,7 @@ jobs:
 
       - name: Prepare release files
         env:
-          VERSION_NAME: ${{ steps.version.outputs.name }}
+          VERSION_NAME: ${{ needs.version.outputs.name }}
         run: |
           set -euo pipefail
           mkdir -p release-files
@@ -219,17 +237,33 @@ jobs:
           cp app/build/outputs/apk/release/*.apk "release-files/NewYear-$VERSION_NAME-release.apk"
           ls -lh release-files/
 
+      - name: Download Windows installer
+        uses: actions/download-artifact@v4
+        with:
+          name: NewYear-windows-msi
+          path: release-files
+
+      - name: Download Fedora package
+        uses: actions/download-artifact@v4
+        with:
+          name: NewYear-fedora-rpm
+          path: release-files
+
       - name: Upload both APKs as workflow artifact
         uses: actions/upload-artifact@v4
         with:
-          name: NewYear-${{ steps.version.outputs.name }}-APKs
+          name: NewYear-${{ needs.version.outputs.name }}-APKs
           path: release-files/*.apk
           if-no-files-found: error
 
-      - name: Publish GitHub Release with debug and release APK
+      - name: Publish GitHub Release with APK, MSI, and RPM
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: ${{ steps.version.outputs.tag }}
-          name: NewYear App ${{ steps.version.outputs.tag }}
-          files: release-files/*.apk
+          tag_name: ${{ needs.version.outputs.tag }}
+          name: NewYear App ${{ needs.version.outputs.tag }}
+          files: |
+            release-files/*.apk
+            release-files/*.msi
+            release-files/*.rpm
+          fail_on_unmatched_files: true
           generate_release_notes: true
