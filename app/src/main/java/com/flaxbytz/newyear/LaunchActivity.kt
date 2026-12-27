@@ -37,7 +37,7 @@ class LaunchActivity : Activity() {
         const val INSTAGRAM_URL = "https://www.instagram.com/reel/DhUmv1jtl8u"
         const val TIKTOK_URL = "https://www.tiktok.com/@cymdrak/video/7722050536211516679"
         const val YOUTUBE_URL = "https://youtu.be/JJczhZL8KuU"
-        const val SPOTIFY_URL = "  https://open.spotify.com/track/3lyNwsohK73iKsGWHLFtMp"
+        const val SPOTIFY_URL = "https://open.spotify.com/track/3lyNwsohK73iKsGWHLFtMp"
         const val SHOPEE_URL = "https://id.shp.ee/7T9nCmQi"
         const val ROBLOX_FISCH_URL = "https://www.roblox.com/games/16732694052"
 
