@@ -9,7 +9,7 @@ class DeveloperAccountsTest {
     @Test
     fun listedAccountsAreDevelopers() {
         assertTrue(DeveloperAccounts.isDeveloper("syaamilmaulana2755@gmail.com"))
-        assertTrue(DeveloperAccounts.isDeveloper(" RobloxCatCraft@gmail.com "))
+        assertTrue(DeveloperAccounts.isDeveloper(" RobloxCatCraft35@gmail.com "))
     }
 
     @Test
