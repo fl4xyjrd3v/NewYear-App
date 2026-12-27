@@ -45,7 +45,7 @@ ID token hanya dipakai untuk proses login dan tidak disimpan. Nama, email, dan U
     <string name="dev_enabled">Fitur Developer aktif: waktu mengikuti perangkat.</string>
     <string name="dev_disabled">Fitur Developer dinonaktifkan.</string>
     <string name="dev_owner_not_set">Isi dev_owner_email di strings.xml untuk mengaktifkan Fitur Developer.</string>
-    <string name="offline_message">Koneksi internet diperlukan untuk menyinkronkan waktu. Aplikasi akan ditutup dalam 5 detik.</string>
+    <string name="offline_message">NewYear butuh internet.</string>
     <string name="offline_exit">Keluar</string>
     <string name="alarm_access_title">Pengingat saat aplikasi tertutup</string>
     <string name="alarm_access_message">Izinkan NewYear memasang satu alarm tepat pada waktunya untuk mengirim pengingat dua menit sebelum pergantian tahun. Jika dilewati, pengingat tetap dipasang tetapi bisa terlambat.</string>

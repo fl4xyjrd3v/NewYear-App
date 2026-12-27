@@ -78,7 +78,6 @@ class MainActivity : BaseActivity() {
     private var uninstallLaunching = false
     private var celebrationDialog: androidx.appcompat.app.AlertDialog? = null
     private var offlineSnackbar: Snackbar? = null
-    private var offlineExitRunnable: Runnable? = null
     private var fireworks: FireworksView? = null
     private var celebrationFx: CelebrationFxView? = null
     private var disco: DiscoMode? = null
@@ -557,14 +556,9 @@ class MainActivity : BaseActivity() {
             R.string.offline_message,
             Snackbar.LENGTH_INDEFINITE
         ).setAction(R.string.offline_exit) { finishAffinity() }.also { it.show() }
-        offlineExitRunnable = Runnable {
-            if (offlineSnackbar != null && !isFinishing && !isDestroyed) finishAffinity()
-        }.also { handler.postDelayed(it, 5_000L) }
     }
 
     private fun clearOfflineNotice() {
-        offlineExitRunnable?.let(handler::removeCallbacks)
-        offlineExitRunnable = null
         offlineSnackbar?.dismiss()
         offlineSnackbar = null
     }

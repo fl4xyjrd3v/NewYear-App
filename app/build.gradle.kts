@@ -1,4 +1,5 @@
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
+import java.security.MessageDigest
 
 plugins {
     id("com.android.application")
@@ -13,7 +14,7 @@ val developerHashes: String = System.getenv("DEVELOPER_EMAILS").orEmpty()
     .split(Regex("[,;\\s]+"))
     .filter { it.isNotBlank() }
     .joinToString(",") { email ->
-        java.security.MessageDigest.getInstance("SHA-256")
+        MessageDigest.getInstance("SHA-256")
             .digest(email.lowercase().toByteArray())
             .joinToString("") { "%02x".format(it) }
     }

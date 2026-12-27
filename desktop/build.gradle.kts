@@ -1,5 +1,6 @@
 import org.jetbrains.compose.desktop.application.dsl.TargetFormat
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
+import java.security.MessageDigest
 
 plugins {
     kotlin("jvm") version "2.4.21"
@@ -38,7 +39,7 @@ val developerHashes: String = System.getenv("DEVELOPER_EMAILS").orEmpty()
     .split(Regex("[,;\\s]+"))
     .filter { it.isNotBlank() }
     .joinToString(",") { email ->
-        java.security.MessageDigest.getInstance("SHA-256")
+        MessageDigest.getInstance("SHA-256")
             .digest(email.lowercase().toByteArray())
             .joinToString("") { "%02x".format(it) }
     }

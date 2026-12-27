@@ -338,19 +338,8 @@ internal class AppController(
     }
 
     private fun showOffline() {
-        showSnack(
-            Snack(
-                "Koneksi internet diperlukan untuk menyinkronkan waktu. Aplikasi akan ditutup dalam 5 detik.",
-                "Keluar",
-                error = true,
-                onAction = ::quit,
-            ),
-            5_000L,
-        )
-        scope.launch {
-            delay(5_000L)
-            quit()
-        }
+        // Tetap tampil sampai pengguna menekan Keluar.
+        showSnack(Snack("NewYear butuh internet.", "Keluar", error = true, onAction = ::quit), null)
     }
 
     private fun startTicker() {
@@ -622,12 +611,15 @@ internal class AppController(
         }
     }
 
-    private fun showSnack(value: Snack, durationMillis: Long) {
+    /** [durationMillis] null berarti snackbar tidak hilang sendiri. */
+    private fun showSnack(value: Snack, durationMillis: Long?) {
         snackJob?.cancel()
         snack = value
-        snackJob = scope.launch {
-            delay(durationMillis)
-            snack = null
+        snackJob = durationMillis?.let {
+            scope.launch {
+                delay(it)
+                snack = null
+            }
         }
     }
 
