@@ -6,7 +6,7 @@ object DeveloperAccounts {
     /** Tambah atau hapus developer di sini. */
     private val emails = listOf(
         "syaamilmaulana2755@gmail.com",
-        "robloxcatcraft@gmail.com",
+        "robloxcatcraft35@gmail.com",
     )
 
     fun isDeveloper(email: String?): Boolean {
