@@ -2,6 +2,11 @@ name: Validate and Publish Android Release
 
 on:
   push:
+    # Perubahan yang hanya menyentuh versi desktop tidak perlu merilis APK baru.
+    paths-ignore:
+      - 'desktop/**'
+      - 'media/**'
+      - '.github/workflows/desktop.yml'
   workflow_dispatch:
 
 permissions:
