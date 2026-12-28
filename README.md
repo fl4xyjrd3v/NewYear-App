@@ -30,9 +30,9 @@ Tanpa Web Client ID yang valid, aplikasi akan menjelaskan konfigurasi yang belum
 
 GitHub Actions menjalankan lint, test, dan build pada setiap push. Push ke `main` yang lolos semua job menaikkan versi dan menerbitkan GitHub Release berisi APK debug dan APK release bertanda tangan.
 
-Toolchain: Gradle 8.13, Android Gradle Plugin 8.13.2, Kotlin 2.2.21, JDK 17, dan Android SDK 36.
+Toolchain: Gradle 8.14.9, Android Gradle Plugin 8.13.2, Kotlin 2.2.21, JDK 17, dan Android SDK 36.
 
-Build lokal dari Android Studio atau dengan Gradle 8.13 dan Android SDK 36:
+Build lokal dari Android Studio atau dengan Gradle 8.14.9 dan Android SDK 36:
 
 ```powershell
 gradle assembleDebug
