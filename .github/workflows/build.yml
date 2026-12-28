@@ -20,7 +20,7 @@ jobs:
       code: ${{ steps.version.outputs.code }}
       tag: ${{ steps.version.outputs.tag }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Calculate next version locally
         id: version
@@ -62,10 +62,10 @@ jobs:
     name: Lint, unit tests, and build checks
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Setup Node.js LTS
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v7
         with:
           node-version: "24"
 
@@ -76,8 +76,9 @@ jobs:
           java-version: "17"
 
       - name: Setup Gradle 8.13
-        uses: gradle/actions/setup-gradle@v4
+        uses: gradle/actions/setup-gradle@v6
         with:
+          cache-provider: basic
           gradle-version: "8.13"
 
       - name: Android Lint, unit tests, and benchmark APK compilation
@@ -93,10 +94,10 @@ jobs:
     needs: validate
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Setup Node.js LTS
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v7
         with:
           node-version: "24"
 
@@ -107,8 +108,9 @@ jobs:
           java-version: "17"
 
       - name: Setup Gradle 8.13
-        uses: gradle/actions/setup-gradle@v4
+        uses: gradle/actions/setup-gradle@v6
         with:
+          cache-provider: basic
           gradle-version: "8.13"
 
       - name: Enable KVM for Android emulator
@@ -136,13 +138,13 @@ jobs:
     if: github.ref == 'refs/heads/main' && github.event_name == 'push'
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0
           fetch-tags: true
 
       - name: Setup Node.js LTS
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v7
         with:
           node-version: "24"
 
@@ -153,8 +155,9 @@ jobs:
           java-version: "17"
 
       - name: Setup Gradle 8.13
-        uses: gradle/actions/setup-gradle@v4
+        uses: gradle/actions/setup-gradle@v6
         with:
+          cache-provider: basic
           gradle-version: "8.13"
 
       - name: Prepare release signing key
@@ -237,26 +240,26 @@ jobs:
           ls -lh release-files/
 
       - name: Download Windows installer
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           name: NewYear-windows-msi
           path: release-files
 
       - name: Download Fedora package
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           name: NewYear-fedora-rpm
           path: release-files
 
       - name: Upload both APKs as workflow artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: NewYear-${{ needs.version.outputs.name }}-APKs
           path: release-files/*.apk
           if-no-files-found: error
 
       - name: Publish GitHub Release with APK, MSI, and RPM
-        uses: softprops/action-gh-release@v2
+        uses: softprops/action-gh-release@v3
         with:
           tag_name: ${{ needs.version.outputs.tag }}
           name: NewYear App ${{ needs.version.outputs.tag }}

@@ -20,13 +20,14 @@ jobs:
     name: Windows 10 (.msi)
     runs-on: windows-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
         with:
           distribution: temurin
           java-version: '21'
-      - uses: gradle/actions/setup-gradle@v4
+      - uses: gradle/actions/setup-gradle@v6
         with:
+          cache-provider: basic
           gradle-version: '9.8.0'
       - name: Sertakan video
         shell: bash
@@ -47,7 +48,7 @@ jobs:
           GOOGLE_DESKTOP_CLIENT_ID: ${{ secrets.GOOGLE_DESKTOP_CLIENT_ID }}
           GOOGLE_DESKTOP_CLIENT_SECRET: ${{ secrets.GOOGLE_DESKTOP_CLIENT_SECRET }}
         run: gradle -p desktop packageMsi --no-daemon
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: NewYear-windows-msi
           path: desktop/build/compose/binaries/main/msi/*.msi
@@ -60,13 +61,14 @@ jobs:
     steps:
       - name: Pasang alat build
         run: dnf install -y git tar gzip findutils which rpm-build binutils
-      - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
         with:
           distribution: temurin
           java-version: '21'
-      - uses: gradle/actions/setup-gradle@v4
+      - uses: gradle/actions/setup-gradle@v6
         with:
+          cache-provider: basic
           gradle-version: '9.8.0'
       - name: Sertakan video
         run: if [ -f media/newyear.mp4 ]; then cp media/newyear.mp4 desktop/resources/common/; fi
@@ -86,7 +88,7 @@ jobs:
           GOOGLE_DESKTOP_CLIENT_ID: ${{ secrets.GOOGLE_DESKTOP_CLIENT_ID }}
           GOOGLE_DESKTOP_CLIENT_SECRET: ${{ secrets.GOOGLE_DESKTOP_CLIENT_SECRET }}
         run: gradle -p desktop packageRpm --no-daemon
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: NewYear-fedora-rpm
           path: desktop/build/compose/binaries/main/rpm/*.rpm
@@ -96,13 +98,14 @@ jobs:
     name: Uji jalan demo perayaan
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
         with:
           distribution: temurin
           java-version: '21'
-      - uses: gradle/actions/setup-gradle@v4
+      - uses: gradle/actions/setup-gradle@v6
         with:
+          cache-provider: basic
           gradle-version: '9.8.0'
       - name: Pasang layar virtual, GStreamer, dan video uji
         run: |
@@ -140,7 +143,7 @@ jobs:
           cat smoke.log
           grep -q "^SMOKE video hasMedia=true" smoke.log
           ! grep -E "Exception in thread|NoClassDefFoundError|NoSuchMethodError|UnsatisfiedLinkError|^[[:space:]]+at com\.flaxbytz" smoke.log
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: NewYear-smoke-screenshot
