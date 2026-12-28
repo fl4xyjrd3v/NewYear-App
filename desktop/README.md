@@ -8,6 +8,7 @@ Installer dibuat oleh GitHub Actions, workflow **Build Desktop**. Unduh dari hal
   repositori `GOOGLE_DESKTOP_CLIENT_ID` dan `GOOGLE_DESKTOP_CLIENT_SECRET`. Login wajib, sama
   seperti Android: tanpa keduanya aplikasi hanya menampilkan pesan lalu bisa ditutup, dan build
   installer di GitHub Actions gagal.
-- **Fedora**: bila codec H.264 belum ada, aplikasi meminta izin memasang RPM Fusion.
+- **Codec AV1**: video harus AV1. Bila dekodernya belum ada, Windows diarahkan ke AV1 Video
+  Extension di Microsoft Store, dan Fedora memasang `gstreamer1-plugin-dav1d` dari repo resmi.
 
 Logika dan efek perayaan diambil langsung dari sumber Android di `../app`.

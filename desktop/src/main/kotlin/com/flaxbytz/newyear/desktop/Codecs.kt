@@ -2,40 +2,57 @@ package com.flaxbytz.newyear.desktop
 
 import java.io.File
 
-/** Fedora tidak menyertakan dekoder H.264; video baru bisa diputar setelah codec RPM Fusion terpasang. */
+/**
+ * Video hitung mundur memakai AV1. Windows butuh AV1 Video Extension dari Microsoft Store;
+ * Fedora butuh dekoder dav1d untuk GStreamer (ada di repo resmi, tanpa RPM Fusion).
+ */
 internal object Codecs {
 
-    private val basePackages = listOf(
+    private const val STORE_URI = "ms-windows-store://pdp/?ProductId=9MVZQVXJBQ9V"
+
+    // libav (ffmpeg-free bawaan Fedora) dipakai untuk audio AAC.
+    private val fedoraPackages = listOf(
         "gstreamer1-plugins-base",
         "gstreamer1-plugins-good",
+        "gstreamer1-plugin-dav1d",
         "gstreamer1-plugin-libav",
     )
 
-    val installSummary = "repo RPM Fusion Free, lalu libavcodec-freeworld, gstreamer1-plugin-libav, " +
-        "gstreamer1-plugins-base, -good, -bad-free, dan -bad-freeworld"
-
-    // rpm-ostree (Silverblue dan turunannya) punya cara pasang lain, jadi tidak ditangani di sini.
-    private val installScript = """
-        set -e
-        rpm -q rpmfusion-free-release || dnf install -y "https://mirrors.rpmfusion.org/free/fedora/rpmfusion-free-release-${'$'}(rpm -E %fedora).noarch.rpm"
-        dnf install -y gstreamer1-plugins-base gstreamer1-plugins-good gstreamer1-plugins-bad-free gstreamer1-plugins-bad-freeworld gstreamer1-plugin-libav
-        rpm -q ffmpeg-libs || dnf install -y libavcodec-freeworld
-    """.trimIndent()
+    val installSummary = fedoraPackages.joinToString(", ")
 
     fun isFedora(osRelease: String): Boolean =
         osRelease.lineSequence().any { it.trim().replace("\"", "") == "ID=fedora" }
 
-    /** ffmpeg-libs (ffmpeg penuh dari RPM Fusion) setara dengan libavcodec-freeworld. */
-    fun isMissing(installed: (String) -> Boolean): Boolean =
-        basePackages.any { !installed(it) } || (!installed("libavcodec-freeworld") && !installed("ffmpeg-libs"))
+    fun isMissing(installed: (String) -> Boolean): Boolean = fedoraPackages.any { !installed(it) }
 
-    fun needsInstall(): Boolean {
-        if (!isLinux) return false
+    fun needsInstall(): Boolean = when {
+        isWindows -> windowsMissing()
+        isLinux -> fedoraMissing()
+        else -> false
+    }
+
+    /** Hanya dianggap belum ada bila Windows jelas menjawab NO; pengecekan yang gagal tidak menghalangi aplikasi. */
+    private fun windowsMissing(): Boolean {
+        val result = runCommand(
+            "powershell.exe", "-NoProfile", "-NonInteractive", "-Command",
+            "if (Get-AppxPackage -Name Microsoft.AV1VideoExtension) { 'YES' } else { 'NO' }",
+        )
+        return result.ok && result.output.lineSequence().any { it.trim() == "NO" }
+    }
+
+    private fun fedoraMissing(): Boolean {
+        // rpm-ostree (Silverblue dan turunannya) punya cara pasang lain, jadi tidak ditangani di sini.
         val release = runCatching { File("/etc/os-release").readText() }.getOrDefault("")
         if (!isFedora(release) || File("/run/ostree-booted").exists()) return false
         return isMissing { runCommand("rpm", "-q", it).ok }
     }
 
+    /** Windows: buka halaman Store; pengguna menekan "Dapatkan" di sana. */
+    fun openStore(): CommandResult = runCommand("explorer.exe", STORE_URI)
+
     /** pkexec menampilkan dialog kata sandi milik sistem; aplikasi tidak pernah melihat kata sandinya. */
-    fun install(): CommandResult = runCommand("pkexec", "sh", "-c", installScript, timeoutSeconds = 1_800)
+    fun install(): CommandResult = runCommand(
+        "pkexec", "dnf", "install", "-y", *fedoraPackages.toTypedArray(),
+        timeoutSeconds = 1_800,
+    )
 }

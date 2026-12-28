@@ -38,6 +38,7 @@ import kotlinx.coroutines.withContext
 internal sealed interface AppDialog {
     data object Codec : AppDialog
     data object CodecInstalling : AppDialog
+    data class CodecStore(val stillMissing: Boolean = false) : AppDialog
     data class CodecFailed(val detail: String) : AppDialog
     data object Login : AppDialog
     data object LoginWaiting : AppDialog
@@ -219,9 +220,14 @@ internal class AppController(
         dialog = null
     }
 
-    // ---- Codec Fedora ----
+    // ---- Codec AV1 ----
 
     fun installCodecs() {
+        if (isWindows) {
+            dialog = AppDialog.CodecStore()
+            scope.launch { withContext(Dispatchers.IO) { Codecs.openStore() } }
+            return
+        }
         dialog = AppDialog.CodecInstalling
         scope.launch {
             val result = withContext(Dispatchers.IO) { Codecs.install() }
@@ -233,6 +239,22 @@ internal class AppController(
                 continueStart()
             }
         }
+    }
+
+    fun recheckCodecs() {
+        scope.launch {
+            if (withContext(Dispatchers.IO) { Codecs.needsInstall() }) {
+                dialog = AppDialog.CodecStore(stillMissing = true)
+            } else {
+                skipCodecs()
+            }
+        }
+    }
+
+    /** Untuk PC tanpa Microsoft Store: hitung mundur tetap bisa dipakai. */
+    fun skipCodecs() {
+        dialog = null
+        continueStart()
     }
 
     // ---- Akun ----

@@ -408,11 +408,24 @@ private fun Dialogs(controller: AppController) {
         null -> Unit
         AppDialog.Codec -> Prompt(
             "Codec video belum terpasang",
-            "Fedora belum punya codec H.264 untuk memutar video hitung mundur. Kalau setuju, NewYear " +
-                "menambahkan ${Codecs.installSummary}. Sistem akan meminta kata sandi. " +
-                "Kalau tidak, aplikasi ditutup.",
+            if (isWindows) {
+                "Video hitung mundur memakai AV1. Pasang AV1 Video Extension (gratis) dari Microsoft Store."
+            } else {
+                "Video hitung mundur memakai AV1. Kalau setuju, NewYear memasang ${Codecs.installSummary}. " +
+                    "Sistem akan meminta kata sandi. Kalau tidak, aplikasi ditutup."
+            },
             confirm = "Pasang" to controller::installCodecs,
-            dismiss = quit,
+            dismiss = if (isWindows) "Lanjut tanpa video" to controller::skipCodecs else quit,
+        )
+        is AppDialog.CodecStore -> Prompt(
+            "Pasang lewat Microsoft Store",
+            if (dialog.stillMissing) {
+                "AV1 Video Extension belum terdeteksi. Tunggu pemasangan selesai, lalu cek lagi."
+            } else {
+                "Tekan Dapatkan di Microsoft Store. Setelah selesai, kembali ke sini lalu tekan Cek lagi."
+            },
+            confirm = "Cek lagi" to controller::recheckCodecs,
+            dismiss = "Lanjut tanpa video" to controller::skipCodecs,
         )
         AppDialog.CodecInstalling -> AlertDialog(
             onDismissRequest = {},
