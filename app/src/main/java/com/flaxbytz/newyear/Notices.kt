@@ -136,7 +136,7 @@ object Notices {
                 )
             }
             "mark_read" -> hide().copy(read = true)
-            "ms_no_bloatware" -> hide("Microsoft: Menginstal bloatware… 100%")
+            "ms_no_bloatware" -> hide("Microsoft: get out")
             "ms_free_windows" -> hide("Microsoft: nah")
             "tt_interested" -> hide(keys = all)
             "tt_not_interested" -> hide("Algoritma tidak peduli", keys = all)
