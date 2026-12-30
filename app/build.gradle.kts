@@ -16,8 +16,8 @@ android {
         applicationId = "com.flaxbytz.newyear"
         minSdk = 26
         targetSdk = 36
-        versionCode = 23
-        versionName = "1.2.2"
+        versionCode = 24
+        versionName = "1.2.3"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
