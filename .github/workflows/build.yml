@@ -251,6 +251,12 @@ jobs:
           name: NewYear-fedora-rpm
           path: release-files
 
+      - name: Download Arch package
+        uses: actions/download-artifact@v8
+        with:
+          name: NewYear-arch-pkg
+          path: release-files
+
       - name: Upload both APKs as workflow artifact
         uses: actions/upload-artifact@v7
         with:
@@ -258,7 +264,7 @@ jobs:
           path: release-files/*.apk
           if-no-files-found: error
 
-      - name: Publish GitHub Release with APK, MSI, and RPM
+      - name: Publish GitHub Release with APK, MSI, RPM, and Arch package
         uses: softprops/action-gh-release@v3
         with:
           tag_name: ${{ needs.version.outputs.tag }}
@@ -267,5 +273,6 @@ jobs:
             release-files/*.apk
             release-files/*.msi
             release-files/*.rpm
+            release-files/*.pkg.tar.zst
           fail_on_unmatched_files: true
           generate_release_notes: true

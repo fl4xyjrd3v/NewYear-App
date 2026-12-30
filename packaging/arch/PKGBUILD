@@ -1,0 +1,30 @@
+# Maintainer: Flaxbytz
+# Paket Arch dirakit dari .rpm hasil build Fedora (isinya aplikasi plus Java runtime sendiri).
+# Taruh .rpm itu di folder ini sebagai newyear.rpm, lalu: NEWYEAR_VERSION=1.2.3 makepkg -f
+pkgname=newyear
+pkgver=${NEWYEAR_VERSION:-1.0.0}
+pkgrel=1
+pkgdesc='Hitung mundur tahun baru'
+arch=('x86_64')
+url='https://github.com/fl4xyjrd3v/NewYear-App'
+license=('MIT')
+depends=(
+  glibc gcc-libs zlib alsa-lib fontconfig freetype2 libglvnd
+  libx11 libxext libxi libxrender libxtst
+  gstreamer gst-plugins-base gst-plugins-good gst-plugin-dav1d gst-libav
+  polkit xdg-utils
+)
+# Java runtime bawaan tidak boleh di-strip.
+options=('!strip' '!debug')
+source=('newyear.rpm')
+noextract=('newyear.rpm')
+sha256sums=('SKIP')
+
+package() {
+  bsdtar -xf "$srcdir/newyear.rpm" -C "$pkgdir" opt usr
+  # Lisensi dipindah ke nama folder tanpa versi, sesuai kebiasaan Arch.
+  mv "$pkgdir"/usr/share/licenses/newyear-* "$pkgdir/usr/share/licenses/$pkgname"
+  install -Dm644 "$pkgdir/opt/newyear/lib/newyear-NewYear.desktop" "$pkgdir/usr/share/applications/newyear-NewYear.desktop"
+  install -d "$pkgdir/usr/bin"
+  ln -s /opt/newyear/bin/NewYear "$pkgdir/usr/bin/newyear"
+}

@@ -1,4 +1,4 @@
-name: Build Desktop (Windows & Fedora)
+name: Build Desktop (Windows, Fedora & Arch)
 
 on:
   # Dipanggil build.yml supaya installer desktop dirilis bersama APK.
@@ -93,6 +93,69 @@ jobs:
           name: NewYear-fedora-rpm
           path: desktop/build/compose/binaries/main/rpm/*.rpm
           if-no-files-found: error
+
+  arch:
+    name: Arch Linux (.pkg.tar.zst)
+    needs: fedora
+    runs-on: ubuntu-latest
+    container: archlinux:latest
+    steps:
+      - name: Pasang alat build
+        run: pacman -Syu --noconfirm --needed base-devel git
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          name: NewYear-fedora-rpm
+          path: rpm
+      - name: Rakit paket Arch
+        shell: bash
+        run: |
+          # makepkg menolak jalan sebagai root.
+          useradd -m builder
+          install -d -o builder /tmp/pkg dist
+          install -o builder -m 644 packaging/arch/PKGBUILD /tmp/pkg/PKGBUILD
+          install -o builder -m 644 rpm/*.rpm /tmp/pkg/newyear.rpm
+          su builder -c "cd /tmp/pkg && NEWYEAR_VERSION=$DESKTOP_VERSION makepkg -f --nodeps"
+          cp /tmp/pkg/*.pkg.tar.zst dist/
+      - name: Pasang paket (memastikan semua dependensi ada di repo Arch)
+        run: pacman -U --noconfirm dist/*.pkg.tar.zst
+      - uses: actions/upload-artifact@v7
+        with:
+          name: NewYear-arch-pkg
+          path: dist/*.pkg.tar.zst
+          if-no-files-found: error
+      # Uji jalan di layar virtual. Gagal di sini tidak menahan rilis; cek log dan screenshot-nya.
+      - name: Jalankan demo di Arch
+        continue-on-error: true
+        shell: bash
+        env:
+          NEWYEAR_SMOKE_TEST: '1'
+          SKIKO_RENDER_API: SOFTWARE
+        run: |
+          pacman -S --noconfirm --needed xorg-server-xvfb xorg-xauth mesa imagemagick ttf-dejavu
+          mkdir -p "$HOME/.config/newyear"
+          printf 'account_name=CI\naccount_email=ci@example.com\n' > "$HOME/.config/newyear/settings.properties"
+          xvfb-run -a -s "-screen 0 1280x800x24" bash -c '
+            newyear > smoke.log 2>&1 &
+            pid=$!
+            for i in $(seq 1 90); do
+              grep -q "^SMOKE video" smoke.log && break
+              kill -0 $pid 2>/dev/null || break
+              sleep 1
+            done
+            import -window root smoke-arch.png || true
+            kill $pid 2>/dev/null || true
+          '
+          cat smoke.log
+          grep -q "^SMOKE video hasMedia=true" smoke.log
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: NewYear-smoke-arch
+          path: |
+            smoke-arch.png
+            smoke.log
+          if-no-files-found: ignore
 
   smoke:
     name: Uji jalan demo perayaan

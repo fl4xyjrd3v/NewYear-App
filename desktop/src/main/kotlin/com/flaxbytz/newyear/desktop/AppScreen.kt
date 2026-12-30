@@ -441,7 +441,7 @@ private fun Dialogs(controller: AppController) {
         )
         is AppDialog.CodecFailed -> Prompt(
             "Pemasangan codec gagal",
-            dialog.detail.ifBlank { "Kata sandi dibatalkan atau dnf tidak bisa dijalankan." },
+            dialog.detail.ifBlank { "Kata sandi dibatalkan atau pemasang paket tidak bisa dijalankan." },
             confirm = "Coba lagi" to controller::installCodecs,
             dismiss = quit,
         )

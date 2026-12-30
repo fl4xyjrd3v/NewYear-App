@@ -126,9 +126,15 @@ internal object SystemControl {
     fun uninstall(): Boolean = runCatching {
         when {
             isWindows -> WindowsApi.startUninstaller()
-            isLinux -> runCommand("rpm", "-q", "newyear").ok &&
-                runCommand("pkexec", "dnf", "remove", "-y", "newyear", timeoutSeconds = 600).ok
+            isLinux -> removeLinuxPackage()
             else -> false
         }
     }.getOrDefault(false)
+
+    /** Selain Arch dianggap distro berbasis RPM, seperti sebelumnya. */
+    private fun removeLinuxPackage(): Boolean {
+        val distro = if (Codecs.distro == Distro.ARCH) Distro.ARCH else Distro.FEDORA
+        return runCommand(*(distro.query + "newyear").toTypedArray()).ok &&
+            runCommand("pkexec", *(distro.remove + "newyear").toTypedArray(), timeoutSeconds = 600).ok
+    }
 }

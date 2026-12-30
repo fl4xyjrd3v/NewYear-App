@@ -40,6 +40,17 @@ gradle assembleDebug
 
 APK debug dibuat di `app/build/outputs/apk/debug/`.
 
+## Arch Linux
+
+Unduh `newyear-<versi>-1-x86_64.pkg.tar.zst` dari halaman Releases, lalu:
+
+```bash
+sudo pacman -U newyear-*.pkg.tar.zst
+newyear
+```
+
+Codec video ikut terpasang sebagai dependensi. Turunan Arch seperti Manjaro, EndeavourOS, dan CachyOS memakai paket yang sama. Paketnya dirakit dari `.rpm` build Fedora (`packaging/arch/PKGBUILD`).
+
 ## Lisensi
 
 Kode proyek ini memakai MIT License. Komponen pihak ketiga tetap tunduk pada lisensinya masing-masing. Video diputar dari YouTube dan tidak disalin atau disertakan di APK.
