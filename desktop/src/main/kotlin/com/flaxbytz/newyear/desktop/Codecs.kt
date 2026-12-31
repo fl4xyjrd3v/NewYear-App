@@ -53,6 +53,7 @@ internal enum class Distro(
 internal object Codecs {
 
     private const val STORE_URI = "ms-windows-store://pdp/?ProductId=9MVZQVXJBQ9V"
+    private const val STORE_WEB = "https://apps.microsoft.com/detail/9mvzqvxjbq9v"
 
     val distro: Distro? by lazy {
         Distro.detect(runCatching { File("/etc/os-release").readText() }.getOrDefault(""))
@@ -82,8 +83,15 @@ internal object Codecs {
         return current.codecPackages.any { !runCommand(*(current.query + it).toTypedArray()).ok }
     }
 
-    /** Windows: buka halaman Store; pengguna menekan "Dapatkan" di sana. */
-    fun openStore(): CommandResult = runCommand("explorer.exe", STORE_URI)
+    /**
+     * Windows: buka halaman Store; pengguna menekan "Dapatkan" di sana. Tanpa aplikasi Store, buka halaman webnya.
+     * Jangan memakai explorer.exe: tanda "=" di alamat dianggap pemisah argumen sehingga yang terbuka File Explorer.
+     */
+    fun openStore(): CommandResult = runCommand(
+        "powershell.exe", "-NoProfile", "-NonInteractive", "-Command",
+        "if (Get-AppxPackage -Name Microsoft.WindowsStore) { Start-Process '$STORE_URI' } " +
+            "else { Start-Process '$STORE_WEB' }",
+    )
 
     /** pkexec menampilkan dialog kata sandi milik sistem; aplikasi tidak pernah melihat kata sandinya. */
     fun install(): CommandResult {
