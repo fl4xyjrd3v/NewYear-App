@@ -44,9 +44,12 @@ internal class Store(val directory: File = defaultDirectory()) {
         get() = number(CELEBRATED_YEAR)
         set(value) = edit { setProperty(CELEBRATED_YEAR, value.toString()) }
 
+    // Mode Developer punya penanda sendiri, supaya uji coba tidak menyentuh status asli.
     var finishedYear: Int
-        get() = number(FINISHED_YEAR)
-        set(value) = edit { setProperty(FINISHED_YEAR, value.toString()) }
+        get() = number(finishedKey())
+        set(value) = edit { setProperty(finishedKey(), value.toString()) }
+
+    private fun finishedKey() = if (developerMode) DEV_FINISHED_YEAR else FINISHED_YEAR
 
     private fun text(key: String): String = values.getProperty(key).orEmpty()
 
@@ -71,6 +74,7 @@ internal class Store(val directory: File = defaultDirectory()) {
         const val REMINDER_YEAR = "reminder_year"
         const val CELEBRATED_YEAR = "celebrated_year"
         const val FINISHED_YEAR = "finished_year"
+        const val DEV_FINISHED_YEAR = "developer_finished_year"
 
         fun defaultDirectory(): File {
             val appData = System.getenv("APPDATA")

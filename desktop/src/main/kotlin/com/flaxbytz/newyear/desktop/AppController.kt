@@ -183,7 +183,7 @@ internal class AppController(
     /** Hanya dipanggil setelah ada akun Google. */
     private fun startSession() {
         developerMode = isDeveloper && store.developerMode
-        finishedYear = if (developerMode) 0 else store.finishedYear
+        finishedYear = store.finishedYear
         loadPhoto()
         beginClock()
         // Dipakai CI: langsung jalankan demo beserta video supaya kesalahan saat jalan ketahuan.
@@ -318,7 +318,7 @@ internal class AppController(
         val enabled = !developerMode
         developerMode = enabled
         store.developerMode = enabled
-        finishedYear = if (enabled) 0 else store.finishedYear
+        finishedYear = store.finishedYear
         demo = false
         resetCycle()
         showToast(
@@ -336,6 +336,10 @@ internal class AppController(
 
     fun resetDemo() {
         demo = false
+        if (developerMode) {
+            finishedYear = 0
+            store.finishedYear = 0
+        }
         resetCycle()
         startTicker()
     }
@@ -740,7 +744,7 @@ internal class AppController(
             resetCycle()
         } else if (!now.isBefore(NewYearClock.startOf(year))) {
             finishedYear = year
-            if (!developerMode) store.finishedYear = year
+            store.finishedYear = year
         }
         startTicker()
     }

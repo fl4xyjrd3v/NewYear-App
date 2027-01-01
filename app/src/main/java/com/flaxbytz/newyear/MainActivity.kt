@@ -186,8 +186,7 @@ class MainActivity : BaseActivity() {
         }
         disco = DiscoMode(binding.screenLayout, handler)
 
-        // Mode developer mengikuti jam perangkat, jadi status "sudah ditutup" tidak dipakai di sana.
-        finishedYear = if (Prefs.developerMode(this)) 0 else Prefs.finishedYear(this)
+        finishedYear = Prefs.finishedYear(this)
         renderYearTexts(NewYearClock.targetYear(Instant.now(), finishedYear))
 
         binding.ivProfile.setOnClickListener { showAccountPopup() }
@@ -489,7 +488,7 @@ class MainActivity : BaseActivity() {
             val enabled = !Prefs.developerMode(this)
             Prefs.setDeveloperMode(this, enabled)
             if (enabled) ReminderScheduler.cancel(this)
-            finishedYear = if (enabled) 0 else Prefs.finishedYear(this)
+            finishedYear = Prefs.finishedYear(this)
             developerDemo = false
             resetCycle()
             showToast(if (enabled) R.string.dev_enabled else R.string.dev_disabled)
@@ -506,6 +505,8 @@ class MainActivity : BaseActivity() {
         }
         MENU_RESET -> {
             developerDemo = false
+            finishedYear = 0
+            Prefs.setFinishedYear(this, 0)
             resetCycle()
             startTicker()
             true
@@ -734,7 +735,7 @@ class MainActivity : BaseActivity() {
             resetCycle()
         } else if (!now.isBefore(NewYearClock.startOf(year))) {
             finishedYear = year
-            if (!Prefs.developerMode(this)) Prefs.setFinishedYear(this, year)
+            Prefs.setFinishedYear(this, year)
         }
         startTicker()
     }
