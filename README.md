@@ -9,8 +9,7 @@ Aplikasi Android penghitung waktu menuju tahun baru, berulang setiap akhir tahun
 - Login melalui Credential Manager Android. Nama, email, dan URL foto profil disimpan di perangkat. ID token Google tidak disimpan atau dikirim ke server.
 - Pengingat dua menit sebelum tahun baru, dipasang ulang setelah restart, update aplikasi, atau perubahan jam. Tanpa izin **Alarms & reminders** pada Android 12+, pengingat bisa terlambat. Force stop mematikan alarm sampai aplikasi dibuka lagi, dan sebagian HP perlu izin autostart.
 - Perayaan tepat 30 detik: 19 notifikasi parodi bertombol aksi dan balasan (hanya saat aplikasi dibuka), kembang api dan efek lain, senter berkedip 7 detik, dan getaran 8 detik.
-- Video di Android bisa diganti file dari perangkat lewat menu **Pilih file video**; bila file gagal dibuka, kembali ke YouTube.
-- Video YouTube tertanam: disiapkan pukul 23:57:40 dari awal video, diputar otomatis pukul 23:58:59 tanggal 31 Desember, dan berhenti pukul 00:00:30. YouTube atau Android dapat membatasi autoplay pada perangkat tertentu.
+- Video `media/newyear.mp4` (AV1) dibundel ke APK, sama seperti desktop: diputar otomatis dari awal pukul 23:58:59 tanggal 31 Desember dan berhenti pukul 00:00:30. Tampilan video butuh Android 10 ke atas.
 - Menu **Tentang** dan **Fitur Developer**. Fitur Developer hanya tampil untuk akun developer, memakai waktu perangkat, dan menyediakan demo/reset perayaan.
 - Setelah perayaan 30 detik, aplikasi menampilkan dialog dengan tombol **Batalkan** dan **Hapus(X)**. Jika dibiarkan lima detik, Android membuka konfirmasi untuk menghapus NewYear. Penolakan memunculkan pertanyaan **Kamu yakin?**: **Oke** memulai hitung mundur tahun depan, **Hapus** meminta konfirmasi lagi.
 
@@ -54,4 +53,4 @@ Codec video ikut terpasang sebagai dependensi. Turunan Arch seperti Manjaro, End
 
 ## Lisensi
 
-Kode proyek ini memakai MIT License. Komponen pihak ketiga tetap tunduk pada lisensinya masing-masing. Video diputar dari YouTube atau dari file pilihan pengguna, dan tidak disalin atau disertakan di APK.
+Kode proyek ini memakai MIT License. Komponen pihak ketiga tetap tunduk pada lisensinya masing-masing. Video `media/newyear.mp4` bukan bagian dari lisensi MIT proyek ini.

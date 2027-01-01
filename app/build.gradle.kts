@@ -45,6 +45,11 @@ android {
         }
     }
 
+    // Video yang sama dengan versi desktop ikut dibundel ke APK.
+    sourceSets {
+        getByName("main") { assets.srcDir(rootProject.file("media")) }
+    }
+
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17

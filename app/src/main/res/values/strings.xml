@@ -11,12 +11,9 @@
     <string name="unit_hours">JAM</string>
     <string name="unit_minutes">MENIT</string>
     <string name="unit_seconds">DETIK</string>
-    <string name="menu_video">Pilih file video</string>
-    <string name="video_file_description">Video pendamping hitung mundur</string>
-    <string name="video_file_failed">File video tidak bisa dibuka, memakai YouTube.</string>
     <string name="video_heading">🎵 Temani hitung mundur</string>
-    <string name="video_description">Video pendamping hitung mundur dari YouTube</string>
-    <string name="video_open_youtube">Video tidak bisa disematkan. Ketuk untuk buka di YouTube.</string>
+    <string name="video_description">Video pendamping hitung mundur</string>
+    <string name="video_failed">Video tidak bisa diputar di perangkat ini.</string>
     <string name="video_caption">Video ini akan otomatis diputar saat jam 23.58.59 pada 31 Desember %1$d.</string>
     <string name="footer_format">© %1$d Flaxbytz, All Rights Reserved</string>
     <string name="about_title">Tentang</string>
@@ -69,8 +66,6 @@ ID token hanya dipakai untuk proses login dan tidak disimpan. Nama, email, dan U
     <string name="notification_channel_description">Pengingat dan ucapan dari aplikasi NewYear</string>
     <string name="open_link_failed">Tidak dapat membuka tautan.</string>
 
-    <!-- Video yang diputar saat hitung mundur. Boleh format youtu.be/ID atau youtube.com/watch?v=ID. -->
-    <string name="youtube_url" translatable="false">https://youtu.be/2Ax_EIb1zks?si=q2lfII2EipAqV8SD</string>
 
     <!-- Replace this value before using Google sign-in. -->
     <string name="google_web_client_id" translatable="false">70066969784-gkkb8de0meb69dlj9m40hihrvvtoec5k.apps.googleusercontent.com</string>

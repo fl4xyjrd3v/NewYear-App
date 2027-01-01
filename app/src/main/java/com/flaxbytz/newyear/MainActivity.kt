@@ -22,10 +22,6 @@ import android.view.MenuItem
 import android.view.View
 import android.view.ViewGroup
 import android.view.animation.OvershootInterpolator
-import android.webkit.WebChromeClient
-import android.webkit.WebResourceRequest
-import android.webkit.WebView
-import android.webkit.WebViewClient
 import androidx.media3.common.MediaItem
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
@@ -94,11 +90,8 @@ class MainActivity : BaseActivity() {
     private var celebrationEndVolumeMuted = false
     private var nextTickDelayMs = 1_000L
     private var lastBackgroundColors: IntArray? = null
-    private var videoMisses = 0
-    private var videoReloads = 0
-    private var videoPreloadRequested = false
     private var videoStopped = false
-    private var localPlayer: ExoPlayer? = null
+    private var videoPlayer: ExoPlayer? = null
     private var targetYear = 0
     private var finishedYear = 0
     private var reminderShownYear = 0
@@ -121,35 +114,6 @@ class MainActivity : BaseActivity() {
         }
     }
 
-    // Jaga-jaga player YouTube: bila belum mulai atau halaman player hilang, putar atau muat ulang.
-    // Player yang sengaja di-pause pengguna dibiarkan.
-    private val videoWatchdog = object : Runnable {
-        override fun run() {
-            if (isFinishing || isDestroyed || !videoPlaybackRequested || videoStopped) return
-            if (localPlayer != null) return // File lokal tidak butuh penjaga.
-            binding.videoView.evaluateJavascript("newYearPlayerState()") { raw ->
-                if (isFinishing || isDestroyed || videoStopped) return@evaluateJavascript
-                when (raw?.trim('"')?.toIntOrNull()) {
-                    -1, 5 -> {
-                        videoMisses = 0
-                        playVideo()
-                    }
-                    null, -99 -> {
-                        videoMisses++
-                        if (videoMisses >= 4 && videoReloads < 3) {
-                            videoMisses = 0
-                            videoReloads++
-                            configureVideo()
-                            playVideo()
-                        }
-                    }
-                    else -> videoMisses = 0
-                }
-            }
-            handler.postDelayed(this, 3_000L)
-        }
-    }
-
     // Video selesai bersama efek perayaan. Dijadwalkan lewat handler supaya tetap berhenti
     // walaupun app sedang tidak di layar (ticker mati).
     private val videoAutoStop = Runnable { stopVideo() }
@@ -159,20 +123,6 @@ class MainActivity : BaseActivity() {
             uninstallLaunching = false
             // RESULT_OK: app sedang dihapus. Selain itu pengguna menolak di layar konfirmasi.
             if (result.resultCode != RESULT_OK) showStayDialog()
-        }
-
-    private val videoPicker =
-        registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
-            if (uri == null) return@registerForActivityResult
-            // Izin baca harus disimpan supaya file masih bisa dibuka setelah app ditutup.
-            val read = Intent.FLAG_GRANT_READ_URI_PERMISSION
-            runCatching { contentResolver.takePersistableUriPermission(uri, read) }
-            val old = Prefs.videoUri(this)
-            if (old.isNotBlank() && old != uri.toString()) {
-                runCatching { contentResolver.releasePersistableUriPermission(Uri.parse(old), read) }
-            }
-            Prefs.setVideoUri(this, uri.toString())
-            showLocalVideo(uri)
         }
 
     private val notificationPermission =
@@ -213,8 +163,7 @@ class MainActivity : BaseActivity() {
         binding.ivProfile.setOnClickListener { showAccountPopup() }
         binding.ivProfile.setOnLongClickListener { showLogoutPrompt(); true }
         binding.btnMore.setOnClickListener { showOverflowMenu() }
-        val videoFile = Prefs.videoUri(this)
-        if (videoFile.isBlank()) configureVideo() else showLocalVideo(Uri.parse(videoFile))
+        configureVideo()
         current = WeakReference(this)
         NotificationHelper.removeShortcuts(this)
 
@@ -229,14 +178,9 @@ class MainActivity : BaseActivity() {
 
     override fun onResume() {
         super.onResume()
-        binding.videoView.onResume()
         // Kembali dari layar konfirmasi penghapusan: izinkan meminta lagi.
         uninstallLaunching = false
         if (pendingUninstall) requestSelfUninstall()
-        if (videoPlaybackRequested && !videoStopped) {
-            handler.removeCallbacks(videoWatchdog)
-            handler.postDelayed(videoWatchdog, 1_500L)
-        }
         if (Prefs.hasAccount(this)) {
             if (Prefs.developerMode(this)) startTicker()
             else if (serverEpochMillis == null && !syncing) beginClock()
@@ -252,11 +196,7 @@ class MainActivity : BaseActivity() {
     // player yang sudah diputar sengaja dibiarkan jalan supaya lagu tidak putus.
     override fun onStop() {
         handler.removeCallbacks(ticker)
-        handler.removeCallbacks(videoWatchdog)
-        if (!videoPlaybackRequested) {
-            binding.videoView.onPause()
-            localPlayer?.pause()
-        }
+        if (!videoPlaybackRequested) videoPlayer?.pause()
         accountPopup?.dismiss()
         torch.stop()
         vibrator?.cancel()
@@ -270,14 +210,9 @@ class MainActivity : BaseActivity() {
         stayDialog?.dismiss()
         handler.removeCallbacksAndMessages(null)
         if (current?.get() === this) current = null
-        releaseLocalPlayer()
-        binding.videoView.apply {
-            stopLoading()
-            loadUrl("about:blank")
-            clearHistory()
-            removeAllViews()
-            destroy()
-        }
+        binding.videoView.player = null
+        videoPlayer?.release()
+        videoPlayer = null
         super.onDestroy()
     }
 
@@ -482,8 +417,6 @@ class MainActivity : BaseActivity() {
         val popup = androidx.appcompat.widget.PopupMenu(this, binding.btnMore)
         popup.menu.add(Menu.NONE, MENU_ABOUT, 0, R.string.menu_about)
             .setIcon(R.drawable.ic_info)
-        popup.menu.add(Menu.NONE, MENU_VIDEO, 0, R.string.menu_video)
-            .setIcon(R.drawable.ic_video)
         if (Prefs.isDeveloper(this)) {
             popup.menu.add(Menu.NONE, MENU_DEV, 1, R.string.menu_dev).apply {
                 isCheckable = true
@@ -510,10 +443,6 @@ class MainActivity : BaseActivity() {
     private fun onPopupItemSelected(item: MenuItem): Boolean = when (item.itemId) {
         MENU_ABOUT -> {
             startActivity(Intent(this, AboutActivity::class.java))
-            true
-        }
-        MENU_VIDEO -> {
-            videoPicker.launch(arrayOf("video/*"))
             true
         }
         MENU_DEV -> {
@@ -684,12 +613,6 @@ class MainActivity : BaseActivity() {
             setMediaVolumePercent(MEDIA_VOLUME_PERCENT)
         }
 
-        // 23:57:40: player mengunduh video dari awal tanpa bersuara.
-        if (!developerDemo && !videoPreloadRequested && remainingMillis in 61_001L..PRELOAD_BEFORE_MILLIS) {
-            videoPreloadRequested = true
-            preloadVideo()
-        }
-
         // 23:58:59: putar. Video berhenti sendiri di 00:00:30, bersama efek dan popup hapus.
         if (!developerDemo && !videoPlaybackRequested &&
             remainingMillis <= 61_000L && remainingMillis > -CELEBRATION_MILLIS
@@ -698,8 +621,6 @@ class MainActivity : BaseActivity() {
             videoStopped = false
             setMediaVolumePercent(MEDIA_VOLUME_PERCENT)
             playVideo()
-            handler.removeCallbacks(videoWatchdog)
-            handler.postDelayed(videoWatchdog, 3_000L)
             handler.removeCallbacks(videoAutoStop)
             handler.postDelayed(videoAutoStop, remainingMillis + CELEBRATION_MILLIS)
         }
@@ -746,7 +667,6 @@ class MainActivity : BaseActivity() {
         stopVideo()
         handler.removeCallbacks(videoAutoStop)
         videoPlaybackRequested = false
-        videoPreloadRequested = false
         videoStopped = false
         volumeAdjusted = false
         celebrationEndVolumeMuted = false
@@ -1112,116 +1032,29 @@ class MainActivity : BaseActivity() {
         }
     }
 
+    /** Video disiapkan sejak awal dari APK, jadi tidak ada unduhan saat hitung mundur. */
     private fun configureVideo() {
-        binding.videoView.settings.javaScriptEnabled = true
-        binding.videoView.settings.domStorageEnabled = true
-        binding.videoView.settings.mediaPlaybackRequiresUserGesture = false
-        binding.videoView.webChromeClient = WebChromeClient()
-        binding.videoView.webViewClient = object : WebViewClient() {
-            // Tautan di dalam player (logo atau "Buka di YouTube") dibuka di aplikasi luar,
-            // supaya halaman player tidak tertimpa dan video tidak hilang.
-            override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
-                if (!request.isForMainFrame) return false
-                runCatching { startActivity(Intent(Intent.ACTION_VIEW, request.url)) }
-                    .onFailure { showToast(R.string.open_link_failed) }
-                return true
-            }
-        }
-        val videoId = youtubeVideoId()
-        val html = """
-            <!doctype html><html><head><meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
-            <style>html,body,#player{margin:0;width:100%;height:100%;background:#100d15;overflow:hidden}
-            #fallback{display:none;align-items:center;justify-content:center;height:100%;padding:16px;box-sizing:border-box;text-align:center;font:600 15px sans-serif}
-            #fallback a{color:#bfb2ff}</style></head>
-            <body><div id="player"></div><div id="fallback"><a href="https://youtu.be/$videoId">${getString(R.string.video_open_youtube)}</a></div><script>
-            var player,preloading=false,START=$VIDEO_START_SECONDS;
-            function onYouTubeIframeAPIReady(){player=new YT.Player('player',{width:'100%',height:'100%',videoId:'$videoId',playerVars:{autoplay:0,controls:1,playsinline:1,rel:0,start:START},events:{onReady:function(){window.newYearPlayerReady=true;},onStateChange:function(e){if(preloading&&e.data==1){preloading=false;player.pauseVideo();player.seekTo(START,true);player.unMute();}},onError:function(e){if(e.data==2||e.data==100||e.data==101||e.data==150){document.getElementById('player').style.display='none';document.getElementById('fallback').style.display='flex';}}}});}
-            function preloadNewYearVideo(){if(!player||!window.newYearPlayerReady)return false;var s=player.getPlayerState();if(s!=1&&s!=3){preloading=true;player.mute();player.loadVideoById({videoId:'$videoId',startSeconds:START});}return true;}
-            function playNewYearVideo(){if(!player||!window.newYearPlayerReady)return false;preloading=false;player.unMute();if(player.getPlayerState()!=1)player.seekTo(START,true);player.playVideo();return true;}
-            function stopNewYearVideo(){preloading=false;if(player&&window.newYearPlayerReady)player.pauseVideo();return true;}
-            function newYearPlayerState(){return(player&&window.newYearPlayerReady)?player.getPlayerState():-99;}
-            </script><script src="https://www.youtube.com/iframe_api"></script></body></html>
-        """.trimIndent()
-        binding.videoView.loadDataWithBaseURL("https://www.youtube-nocookie.com", html, "text/html", "UTF-8", null)
-    }
-
-    /** Ambil ID video dari R.string.youtube_url (youtu.be/ID atau youtube.com/watch?v=ID). */
-    private fun youtubeVideoId(): String {
-        val uri = Uri.parse(getString(R.string.youtube_url).trim())
-        val candidate = uri.getQueryParameter("v") ?: uri.lastPathSegment.orEmpty()
-        return candidate.takeIf { Regex("[A-Za-z0-9_-]{6,20}").matches(it) }.orEmpty()
-    }
-
-    private fun showLocalVideo(uri: Uri) {
-        releaseLocalPlayer()
-        handler.removeCallbacks(videoWatchdog)
-        binding.videoView.loadUrl("about:blank")
-        binding.videoView.visibility = View.GONE
-        binding.localVideoView.visibility = View.VISIBLE
         val player = ExoPlayer.Builder(this).build()
         player.addListener(object : Player.Listener {
-            override fun onPlayerError(error: PlaybackException) {
-                // File dihapus, izinnya hilang, atau formatnya tidak didukung.
-                handler.post { if (localPlayer === player) fallBackToYouTube() }
-            }
+            override fun onPlayerError(error: PlaybackException) = showToast(R.string.video_failed)
         })
-        player.setMediaItem(MediaItem.fromUri(uri))
+        player.setMediaItem(MediaItem.fromUri(VIDEO_URI))
         player.prepare()
-        binding.localVideoView.player = player
-        localPlayer = player
-        if (videoPlaybackRequested && !videoStopped) playVideo()
-    }
-
-    private fun fallBackToYouTube() {
-        releaseLocalPlayer()
-        binding.localVideoView.visibility = View.GONE
-        binding.videoView.visibility = View.VISIBLE
-        showToast(R.string.video_file_failed)
-        configureVideo()
-        if (videoPlaybackRequested && !videoStopped) {
-            playVideo()
-            handler.postDelayed(videoWatchdog, 3_000L)
-        }
-    }
-
-    private fun releaseLocalPlayer() {
-        binding.localVideoView.player = null
-        localPlayer?.release()
-        localPlayer = null
-    }
-
-    /** Unduh video dari awal lebih dulu supaya pukul 23:58:59 langsung main. */
-    private fun preloadVideo() {
-        if (localPlayer != null) return // File lokal sudah disiapkan sejak dipilih.
-        binding.videoView.evaluateJavascript("preloadNewYearVideo()") { result ->
-            if (result != "true" && !isDestroyed) {
-                handler.postDelayed({
-                    if (!isDestroyed && videoPreloadRequested && !videoPlaybackRequested) preloadVideo()
-                }, 1_000L)
-            }
-        }
+        binding.videoView.player = player
+        videoPlayer = player
     }
 
     private fun stopVideo() {
         if (videoStopped || !videoPlaybackRequested) return
         videoStopped = true
-        handler.removeCallbacks(videoWatchdog)
-        val player = localPlayer
-        if (player != null) player.pause()
-        else binding.videoView.evaluateJavascript("stopNewYearVideo()", null)
+        videoPlayer?.pause()
     }
 
     private fun playVideo() {
         if (videoStopped) return
-        localPlayer?.let { player ->
-            player.seekTo(0L)
-            player.play()
-            return
-        }
-        binding.videoView.evaluateJavascript("playNewYearVideo()") { result ->
-            if (result != "true" && !isDestroyed && videoPlaybackRequested) {
-                handler.postDelayed({ if (!isDestroyed) playVideo() }, 1_000L)
-            }
+        videoPlayer?.run {
+            seekTo(0L)
+            play()
         }
     }
 
@@ -1236,9 +1069,7 @@ class MainActivity : BaseActivity() {
         private const val MENU_DEV = 101
         private const val MENU_DEMO = 102
         private const val MENU_RESET = 103
-        private const val MENU_VIDEO = 104
-        private const val VIDEO_START_SECONDS = 0
-        private const val PRELOAD_BEFORE_MILLIS = 140_000L
+        private const val VIDEO_URI = "asset:///newyear.mp4"
         private const val KEEP_SCREEN_ON_BEFORE_MILLIS = 86_400_000L
         private const val KEEP_SCREEN_ON_AFTER_MILLIS = 90_000L
         private const val MEDIA_VOLUME_PERCENT = 75

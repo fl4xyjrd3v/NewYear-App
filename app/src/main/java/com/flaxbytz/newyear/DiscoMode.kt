@@ -5,7 +5,6 @@ import android.graphics.Color
 import android.os.Handler
 import android.view.View
 import android.view.ViewGroup
-import android.webkit.WebView
 import android.widget.TextView
 import androidx.core.view.children
 import com.google.android.material.button.MaterialButton
@@ -46,7 +45,7 @@ class DiscoMode(private val root: ViewGroup, private val handler: Handler) {
     }
 
     private fun collect(view: View) {
-        if (view is WebView) return
+        if (view.id == R.id.videoView) return
         when (view) {
             // MaterialButton adalah turunan TextView, jadi harus diperiksa lebih dulu.
             is MaterialButton -> {
