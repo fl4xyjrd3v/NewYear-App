@@ -11,6 +11,9 @@
     <string name="unit_hours">JAM</string>
     <string name="unit_minutes">MENIT</string>
     <string name="unit_seconds">DETIK</string>
+    <string name="menu_video">Pilih file video</string>
+    <string name="video_file_description">Video pendamping hitung mundur</string>
+    <string name="video_file_failed">File video tidak bisa dibuka, memakai YouTube.</string>
     <string name="video_heading">🎵 Temani hitung mundur</string>
     <string name="video_description">Video pendamping hitung mundur dari YouTube</string>
     <string name="video_open_youtube">Video tidak bisa disematkan. Ketuk untuk buka di YouTube.</string>

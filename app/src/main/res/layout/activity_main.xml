@@ -368,6 +368,13 @@
                                 android:layout_height="match_parent"
                                 android:background="@color/ny_surface_container_high"
                                 android:contentDescription="@string/video_description" />
+
+                            <androidx.media3.ui.PlayerView
+                                android:id="@+id/localVideoView"
+                                android:layout_width="match_parent"
+                                android:layout_height="match_parent"
+                                android:contentDescription="@string/video_file_description"
+                                android:visibility="gone" />
                         </com.google.android.material.card.MaterialCardView>
 
                         <TextView

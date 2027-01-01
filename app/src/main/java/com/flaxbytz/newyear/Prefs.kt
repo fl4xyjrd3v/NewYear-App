@@ -12,6 +12,7 @@ object Prefs {
     private const val KEY_CELEBRATED_YEAR = "new_year_celebrated_year"
     private const val KEY_FINISHED_YEAR = "new_year_finished_year"
     private const val KEY_DEV_FINISHED_YEAR = "developer_finished_year"
+    private const val KEY_VIDEO_URI = "video_uri"
 
     private fun preferences(context: Context) =
         PreferenceManager.getDefaultSharedPreferences(context)
@@ -51,6 +52,14 @@ object Prefs {
 
     fun setDeveloperMode(context: Context, enabled: Boolean) {
         preferences(context).edit().putBoolean(KEY_DEV_MODE, enabled).apply()
+    }
+
+    /** File video pilihan pengguna; kosong berarti memakai YouTube. */
+    fun videoUri(context: Context): String =
+        preferences(context).getString(KEY_VIDEO_URI, "").orEmpty()
+
+    fun setVideoUri(context: Context, uri: String) {
+        preferences(context).edit().putString(KEY_VIDEO_URI, uri).apply()
     }
 
     // Semua penanda disimpan per tahun supaya berlaku lagi pada akhir tahun berikutnya.

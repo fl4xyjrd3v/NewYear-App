@@ -26,6 +26,10 @@ import android.webkit.WebChromeClient
 import android.webkit.WebResourceRequest
 import android.webkit.WebView
 import android.webkit.WebViewClient
+import androidx.media3.common.MediaItem
+import androidx.media3.common.PlaybackException
+import androidx.media3.common.Player
+import androidx.media3.exoplayer.ExoPlayer
 import android.widget.PopupWindow
 import android.widget.TextView
 import android.widget.Toast
@@ -61,6 +65,7 @@ import java.util.Locale
 import kotlin.math.ceil
 import kotlin.math.roundToInt
 
+@androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
 class MainActivity : BaseActivity() {
 
     private lateinit var binding: ActivityMainBinding
@@ -93,6 +98,7 @@ class MainActivity : BaseActivity() {
     private var videoReloads = 0
     private var videoPreloadRequested = false
     private var videoStopped = false
+    private var localPlayer: ExoPlayer? = null
     private var targetYear = 0
     private var finishedYear = 0
     private var reminderShownYear = 0
@@ -120,6 +126,7 @@ class MainActivity : BaseActivity() {
     private val videoWatchdog = object : Runnable {
         override fun run() {
             if (isFinishing || isDestroyed || !videoPlaybackRequested || videoStopped) return
+            if (localPlayer != null) return // File lokal tidak butuh penjaga.
             binding.videoView.evaluateJavascript("newYearPlayerState()") { raw ->
                 if (isFinishing || isDestroyed || videoStopped) return@evaluateJavascript
                 when (raw?.trim('"')?.toIntOrNull()) {
@@ -152,6 +159,20 @@ class MainActivity : BaseActivity() {
             uninstallLaunching = false
             // RESULT_OK: app sedang dihapus. Selain itu pengguna menolak di layar konfirmasi.
             if (result.resultCode != RESULT_OK) showStayDialog()
+        }
+
+    private val videoPicker =
+        registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+            if (uri == null) return@registerForActivityResult
+            // Izin baca harus disimpan supaya file masih bisa dibuka setelah app ditutup.
+            val read = Intent.FLAG_GRANT_READ_URI_PERMISSION
+            runCatching { contentResolver.takePersistableUriPermission(uri, read) }
+            val old = Prefs.videoUri(this)
+            if (old.isNotBlank() && old != uri.toString()) {
+                runCatching { contentResolver.releasePersistableUriPermission(Uri.parse(old), read) }
+            }
+            Prefs.setVideoUri(this, uri.toString())
+            showLocalVideo(uri)
         }
 
     private val notificationPermission =
@@ -192,7 +213,8 @@ class MainActivity : BaseActivity() {
         binding.ivProfile.setOnClickListener { showAccountPopup() }
         binding.ivProfile.setOnLongClickListener { showLogoutPrompt(); true }
         binding.btnMore.setOnClickListener { showOverflowMenu() }
-        configureVideo()
+        val videoFile = Prefs.videoUri(this)
+        if (videoFile.isBlank()) configureVideo() else showLocalVideo(Uri.parse(videoFile))
         current = WeakReference(this)
         NotificationHelper.removeShortcuts(this)
 
@@ -231,7 +253,10 @@ class MainActivity : BaseActivity() {
     override fun onStop() {
         handler.removeCallbacks(ticker)
         handler.removeCallbacks(videoWatchdog)
-        if (!videoPlaybackRequested) binding.videoView.onPause()
+        if (!videoPlaybackRequested) {
+            binding.videoView.onPause()
+            localPlayer?.pause()
+        }
         accountPopup?.dismiss()
         torch.stop()
         vibrator?.cancel()
@@ -245,6 +270,7 @@ class MainActivity : BaseActivity() {
         stayDialog?.dismiss()
         handler.removeCallbacksAndMessages(null)
         if (current?.get() === this) current = null
+        releaseLocalPlayer()
         binding.videoView.apply {
             stopLoading()
             loadUrl("about:blank")
@@ -456,6 +482,8 @@ class MainActivity : BaseActivity() {
         val popup = androidx.appcompat.widget.PopupMenu(this, binding.btnMore)
         popup.menu.add(Menu.NONE, MENU_ABOUT, 0, R.string.menu_about)
             .setIcon(R.drawable.ic_info)
+        popup.menu.add(Menu.NONE, MENU_VIDEO, 0, R.string.menu_video)
+            .setIcon(R.drawable.ic_video)
         if (Prefs.isDeveloper(this)) {
             popup.menu.add(Menu.NONE, MENU_DEV, 1, R.string.menu_dev).apply {
                 isCheckable = true
@@ -482,6 +510,10 @@ class MainActivity : BaseActivity() {
     private fun onPopupItemSelected(item: MenuItem): Boolean = when (item.itemId) {
         MENU_ABOUT -> {
             startActivity(Intent(this, AboutActivity::class.java))
+            true
+        }
+        MENU_VIDEO -> {
+            videoPicker.launch(arrayOf("video/*"))
             true
         }
         MENU_DEV -> {
@@ -1120,8 +1152,47 @@ class MainActivity : BaseActivity() {
         return candidate.takeIf { Regex("[A-Za-z0-9_-]{6,20}").matches(it) }.orEmpty()
     }
 
+    private fun showLocalVideo(uri: Uri) {
+        releaseLocalPlayer()
+        handler.removeCallbacks(videoWatchdog)
+        binding.videoView.loadUrl("about:blank")
+        binding.videoView.visibility = View.GONE
+        binding.localVideoView.visibility = View.VISIBLE
+        val player = ExoPlayer.Builder(this).build()
+        player.addListener(object : Player.Listener {
+            override fun onPlayerError(error: PlaybackException) {
+                // File dihapus, izinnya hilang, atau formatnya tidak didukung.
+                handler.post { if (localPlayer === player) fallBackToYouTube() }
+            }
+        })
+        player.setMediaItem(MediaItem.fromUri(uri))
+        player.prepare()
+        binding.localVideoView.player = player
+        localPlayer = player
+        if (videoPlaybackRequested && !videoStopped) playVideo()
+    }
+
+    private fun fallBackToYouTube() {
+        releaseLocalPlayer()
+        binding.localVideoView.visibility = View.GONE
+        binding.videoView.visibility = View.VISIBLE
+        showToast(R.string.video_file_failed)
+        configureVideo()
+        if (videoPlaybackRequested && !videoStopped) {
+            playVideo()
+            handler.postDelayed(videoWatchdog, 3_000L)
+        }
+    }
+
+    private fun releaseLocalPlayer() {
+        binding.localVideoView.player = null
+        localPlayer?.release()
+        localPlayer = null
+    }
+
     /** Unduh video dari awal lebih dulu supaya pukul 23:58:59 langsung main. */
     private fun preloadVideo() {
+        if (localPlayer != null) return // File lokal sudah disiapkan sejak dipilih.
         binding.videoView.evaluateJavascript("preloadNewYearVideo()") { result ->
             if (result != "true" && !isDestroyed) {
                 handler.postDelayed({
@@ -1135,11 +1206,18 @@ class MainActivity : BaseActivity() {
         if (videoStopped || !videoPlaybackRequested) return
         videoStopped = true
         handler.removeCallbacks(videoWatchdog)
-        binding.videoView.evaluateJavascript("stopNewYearVideo()", null)
+        val player = localPlayer
+        if (player != null) player.pause()
+        else binding.videoView.evaluateJavascript("stopNewYearVideo()", null)
     }
 
     private fun playVideo() {
         if (videoStopped) return
+        localPlayer?.let { player ->
+            player.seekTo(0L)
+            player.play()
+            return
+        }
         binding.videoView.evaluateJavascript("playNewYearVideo()") { result ->
             if (result != "true" && !isDestroyed && videoPlaybackRequested) {
                 handler.postDelayed({ if (!isDestroyed) playVideo() }, 1_000L)
@@ -1158,6 +1236,7 @@ class MainActivity : BaseActivity() {
         private const val MENU_DEV = 101
         private const val MENU_DEMO = 102
         private const val MENU_RESET = 103
+        private const val MENU_VIDEO = 104
         private const val VIDEO_START_SECONDS = 0
         private const val PRELOAD_BEFORE_MILLIS = 140_000L
         private const val KEEP_SCREEN_ON_BEFORE_MILLIS = 86_400_000L
